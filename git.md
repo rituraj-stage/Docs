@@ -1,23 +1,14 @@
-
 # Chapter 1: Git Setup and Configuration
 
 ## 1. Installing Git
 
-The following commands are sufficient to install the latest stable version of Git on a fresh Ubuntu 22.04 or 24.04 system.
+Commands to install the latest stable version of Git on a fresh Ubuntu system.
 
 ```bash
 sudo apt update
-
-# Install software-properties-common to enable add-apt-repository
 sudo apt install software-properties-common
-
-# Add the official Git PPA
 sudo add-apt-repository ppa:git-core/ppa
-
-# Update package lists
 sudo apt update
-
-# Install Git
 sudo apt install git
 ```
 
@@ -27,7 +18,7 @@ Verify the installation:
 git --version
 ```
 
-## 2. Understanding Git Command Syntax
+## 2. Git Command Syntax
 
 Throughout this documentation, commands follow this syntax:
 
@@ -35,18 +26,9 @@ Throughout this documentation, commands follow this syntax:
 command <required_argument> [optional_argument]
 ```
 
-- `<required_argument>`: A mandatory argument that must be provided.
-- `[optional_argument]`: An optional argument that can be omitted.
-
-**Note:** These symbols are used to explain command syntax. Do not include them when executing commands unless explicitly required.
-
-Run the commands in your terminal.
-
 ## 3. Git Documentation and Help
 
-Git provides built-in documentation to help you understand its commands and features.
-
-To open the Git manual, run:
+To open the Git provided built-in documentation, run :
 
 ```bash
 git help git
@@ -67,24 +49,17 @@ The Git manual opens in a terminal-based pager. Use the following keyboard short
 | `n` | Move to the next search result |
 | `N` | Move to the previous search result |
 
-**Practice:** Search for the term `AUTHORS` (in uppercase) in the Git manual and find the answer to the following question:
-
-*Who are the authors of Git?*
-
 ## 4. Initial Git Configuration
 
 Before using Git, you should configure your identity. Git uses this information to associate commits with their respective authors.
 
 ### 4.1 Check Existing Configuration
 
-Check whether your username is already configured:
+Check whether your username and email is already configured:
 
 ```bash
 git config get user.name
 ```
-
-Check your email address:
-
 ```bash
 git config get user.email
 ```
@@ -92,10 +67,6 @@ git config get user.email
 If these commands return no output, the corresponding configuration has not been set.
 
 ### 4.2 Set Username and Email
-
-Configure your Git username and email address globally.
-
-I recommend using your GitHub username and the email address associated with your GitHub account.
 
 ```bash
 git config set --global user.name "github_username_here"
@@ -105,41 +76,20 @@ git config set --global user.email "email@example.com"
 
 The `--global` flag applies these settings to all Git repositories belonging to your current system user.
 
-### 4.3 Set the Default Branch Name
 
-Whenever you initialize a new Git repository, Git creates an initial branch.
+**Note:** `git config set --global init.defaultBranch master` is used to configure the default branch name.
 
-You can configure its default name using:
+### 4.3 View Global Git Configuration
 
-```bash
-git config set --global init.defaultBranch master
-```
-
-This ensures that newly initialized repositories use `master` as their default branch.
-
-**Note:** `main` is also a widely used default branch name. You can use either `main` or `master` depending on your preference and project conventions.
-
-### 4.4 View Global Git Configuration
-
-Git stores your global configuration in the following file:
-
-```text
-~/.gitconfig
-```
+Git stores your global configuration in the `~/.gitconfig` file:
 
 To view its contents, run:
-
 ```bash
 cat ~/.gitconfig
 ```
-
 This file contains your global Git settings, including your username, email address, and default branch configuration.
 
 ## 5. Verify Your Configuration
-
-Finally, verify that your Git configuration has been applied correctly.
-
-Run:
 
 ```bash
 git config --global --list
@@ -154,7 +104,6 @@ init.defaultbranch=master
 ```
 
 Your Git installation and initial configuration are now complete.
-
 
 
 # Chapter 2: Working with Git Repositories
@@ -432,3 +381,6 @@ Git Repository
 | `git commit --amend -m "message"` | Modify the last commit |
 | `git log` | View commit history |
 | `git log --oneline` | View compact commit history |
+
+# Chapter 3: Internals
+
