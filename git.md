@@ -384,3 +384,93 @@ Git Repository
 
 # Chapter 3: Internals
 
+Git is made up of objects that are stored in the `.git/objects` directory. A commit is just a type of object.
+
+Git stores an entire snapshot of files on a per-commit level. I always assumed each commit only stored the changes made in that commit.
+
+Git does have some performance optimizations so that your .git directory doesn't get too unbearably large.
+- Git compresses and packs files to store them more efficiently.
+- Git deduplicates files that are the same across different commits. If a file doesn't change between commits, Git will only store it once.
+
+## Get
+
+ `get` subcommand is useful for getting a single value.
+
+```git config get <key>```
+
+Keys are in the format <section>.<keyname>. For example:
+user.name
+webflyx.ceo
+
+## Unset
+
+ `unset` subcommand is used to remove a configuration value. For example:
+
+```git config unset <key>```
+
+## Duplicates
+
+The unset --all command is useful if you ever really want to purge all instances of a key from your configuration. Conversely, the unset subcommand by itself only works with a single instance of a key.
+
+git config unset --all example.key
+
+## Remove a Section
+
+ While we can store any key/value pairs we want in our Git configuration, that doesn't mean we should.
+
+The remove-section subcommand is used to remove an entire section from your Git configuration. For example:
+
+git config remove-section <section>
+
+## Locations
+
+There are several locations where Git can be configured. From more general to more specific, they are:
+
+system: /etc/gitconfig, a file that configures Git for all users on the system
+
+global: ~/.gitconfig, a file that configures Git for all projects of a user
+
+local: .git/config, a file that configures Git for a specific project
+
+worktree: .git/config.worktree, a file that configures Git for one worktree (a separate checkout) of a project
+
+In my experience, 90% of the time you will be using --global to set things like your username and email. The other 9% of the time you will be using --local to set project-specific configurations. The last 1% of the time you might need to futz with system and worktree configurations, but it's extremely rare.
+
+### Overriding
+
+If you set a configuration in a more specific location, it will override the same configuration in a more general location. For example, if you set user.name in the local configuration, it will override the user.name set in the global configuration.
+
+
+# Chapter 4: Branching
+
+A Git branch allows you to keep track of different changes separately. A branch is just a named pointer to a specific commit. When you create a branch, you are creating a new pointer to a specific commit. The commit that the branch points to is called the tip of the branch.
+
+For example, let's say you have a big web project and you want to experiment with changing the color scheme. Instead of changing the entire project directly (as of right now, our master branch), you can create a new branch called color_scheme and work on that branch. When you're done, if you like the changes, you can merge the color_scheme branch back into the master branch to keep the changes. If you don't like the changes, you can simply delete the color_scheme branch and go back to the master branch.
+
+Check which branch you're currently on by running:
+```git branch```
+
+## Rename a branch
+
+```git branch -m oldname newname```
+
+Two Ways to Create a Branch
+
+```git branch my_new_branch```
+
+This creates a new branch called my_new_branch. The thing is, I rarely use this command because usually I want to create a branch and switch to it immediately. So I use this command instead:
+
+```git switch -c my_new_branch```
+
+The switch command allows you to switch branches. Including the -c flag tells Git to create a new branch and switch to it.
+
+When you create a new branch, it uses the current commit you are on as the branch base. 
+
+To switch to a branch called new_branch:
+
+``` bash
+git switch new_branch
+
+# or, the old way:
+git checkout new_branch
+```
