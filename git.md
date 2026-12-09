@@ -474,3 +474,26 @@ git switch new_branch
 # or, the old way:
 git checkout new_branch
 ```
+## Log flags
+There are a few flags to use from time to time to make the output easier to read.
+
+The first is --decorate. It can be one of:
+short (the default)
+full (shows the full ref name)
+no (no decoration)
+
+--decorate is now automatically applied when git log prints to a terminal, as of version 2.13.0. Here are more options you should know:
+
+Run git log --decorate=full. You should see that instead of just using your branch name, it will show the full ref name. A ref is just a pointer to a commit. All branches are refs, but not all refs are branches.
+
+Run git log --decorate=no. You should see that the branch names are no longer shown at all.
+
+The second is --oneline. This flag will show you a more compact view of the log. I use this one all the time, it just makes it so much easier to see what's going on.
+
+``` bash
+git log --oneline
+```
+
+## Git files
+
+Git stores all its information in files in the .git subdirectory at the root of your project, even information about branches. The "heads" (or "tips") of branches are stored in the .git/refs/heads directory. If you cat one of the files in that directory, you should be able to see the commit hash that the branch points to.
