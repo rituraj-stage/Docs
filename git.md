@@ -559,3 +559,113 @@ This is a common workflow when working with Git on a team of developers:
 - Repeat
 
 ## Rebase
+Say we have a branch, feature_1, that needs to be updated with the latest commit from main, C. Normally, we'd use merge to bring those changes into our branch
+Merge created a new merge commit. 
+
+If we use Rebase. No merge commit! It simply replays the commits from feature_1 on top of main for a clean history.
+
+Say main was updated since we started working on our current branch (let's pretend we're on one called jdsl) and we want bring those changes over, it's usually best to rebase jdsl onto main. While on the jdsl branch, we'd run:
+```bash
+git rebase main
+```
+How this command rebases jdsl onto main:
+- Gets the latest commit from main to use as the temporary new base during the rebase.
+- Replays each commit from jdsl one at a time from oldest to newest onto this temporary location.
+- Updates the jdsl branch to point to the last replayed commit in the temporary location, making this the new permanent jdsl.
+- jdsl now includes all changes from main, but main is unaffected.
+
+### When to rebase
+
+`git rebase` and `git merge` are different tools.
+An advantage of merge is that it preserves the true history of the project. It shows when branches were merged and where. One disadvantage is that it can create a lot of merge commits, which can make the history harder to read and understand.
+
+A linear history is generally easier to read, understand, and work with. Some teams enforce the usage of one or the other on their main branch, but generally speaking, you'll be able to do whatever you want with your own branches.
+
+Note: You should never rebase a public branch (like main) onto anything else. Other developers have it checked out, and if you change its history, you'll cause a lot of problems for them.
+However, with your own branch, you can rebase onto other branches (including a public branch like main) as much as you want.
+
+# Chapter 6: Reset
+One of the major benefits of using Git is the ability to undo changes. There are a lot of different ways to do this:
+
+## git reset soft
+The git reset command can be used to undo the last commit(s) or any changes in the index (staged but not committed changes) and the worktree (unstaged and not committed changes).
+```bash
+git reset --soft COMMITISH
+```
+The --soft option is useful if you just want to go back to a previous commit, but keep all of your changes. Committed changes will be uncommitted and staged, while uncommitted changes will remain staged or unstaged as before.
+
+## git reset hard
+```bash
+git reset --hard COMMITHASH
+```
+The --hard flag makes your working directory and staging area match the specified commit exactly, discarding any local changes. This is useful if you just want to go back to a previous commit and discard all the changes.
+
+NOTE
+I want to stress how dangerous this command can be. If you were to simply delete a committed file, it would be trivially easy to recover because it is tracked in Git. However, if you used git reset --hard to undo committing that file, it would be deleted for good.
+
+Always be careful when using git reset --hard. It's a powerful tool, but it's also a dangerous one.
+
+### Reset to a Specific Commit
+If you want to reset back to a specific commit, you can use the git reset --hard command and provide a commit hash. For example:
+
+```git reset --hard a1b2c3d```
+
+This will reset your working directory and index to the state of that commit, and all the changes made after that commit are lost forever.
+
+# Chapter 7: Remote
+Often our frenemies (read: coworkers) make code changes that we need to begrudgingly accept into our pristine bug-free repos. /s
+
+This is where the "distributed" in "distributed version control system" comes from. We can have "remotes," which are just external repos with mostly the same Git history as our local repo.
+
+When it comes to Git (the CLI tool), there really isn't a "central" repo. GitHub is just someone else's repo. Only by convention and convenience have we, as developers, started to use GitHub as a "source of truth" for our code.
+
+## Adding a remote
+In Git, another repo is called a "remote." The standard convention is that when you're treating the remote as the "authoritative source of truth" (such as GitHub), you would name it the "origin."
+
+By "authoritative source of truth" we mean that it's the one you and your team treat as the "true" repo. It's the one that contains the most up-to-date version of the accepted code.
+
+```git remote add <name> <uri>```
+
+## Fetch
+Adding a remote to our Git repo does not mean that we automagically have all the contents of the remote. First, we need to fetch the contents.
+Now, to bring the remote webflyx repo's info into our webflyx-local repo, we have to fetch it.
+```git fetch```
+Just because we fetched all of the metadata from the remote webflyx repo doesn't mean we have all of the files.
+
+The git log command isn't only useful for your local repo. You can log the commits of a remote repo as well!
+```git log <remote>/<branch>```
+
+For example, if you wanted to see the commits of a branch named primeagen from a remote named origin you would run:
+```git log origin/primeagen```
+
+Just as we merged branches within a single local repo, we can also merge branches between local and remote repos.
+```bash
+git merge <remote>/<branch>
+```
+For example, if you wanted to merge the primeagen branch of the remote origin into your local main branch, you would run this inside the local repo while on the main branch:
+
+```git merge origin/primeagen```
+
+# Chapter 8: Repository
+
+GitHub is the most popular website for Git repositories (projects) online. That is, for hosting "remotes" on a central website. GitHub serves several purposes:
+- As a backup of all your code on the cloud in case something happens to your computer
+- As a central place to share your code and collaborate on it with others
+- As a public portfolio for your coding projects
+
+## Git != GitHub
+
+Just like we created a webflyx-local repo and used webflyx as a remote, GitHub makes it easy to create "remote" repos that are hosted on their servers.
+
+## Git Push
+
+The git push command pushes (sends) local changes to any "remote" - in our case, GitHub. For example, to push our local main branch's commits to the remote origin's main branch we would run:
+
+```git push origin main```
+
+### Alternative Options
+You can also push a local branch to a remote with a different name:
+```git push origin <localbranch>:<remotebranch>```
+
+You can also delete a remote branch by pushing an empty branch to it:
+```git push origin :<remotebranch>```
