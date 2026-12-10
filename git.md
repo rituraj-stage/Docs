@@ -515,5 +515,6 @@ A - B - C - F    main
    \     /
     D - E        other_branch
 ```
+A merge commit is the result of merging two branches together.
 
 Run ```git log --oneline --graph --all``` and you should see a nice ASCII art representation of your commit history
