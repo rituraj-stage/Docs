@@ -516,5 +516,46 @@ A - B - C - F    main
     D - E        other_branch
 ```
 A merge commit is the result of merging two branches together.
+And we merge other_branch into main by running this while on main:
+```bash
+git switch main
+git merge other_branch
+```
+
+The merge will:
+- Find the "merge base" commit, or "best common ancestor" of the two branches. In this case, A.
+- Replay the changes from main, starting from the best common ancestor, into a new commit.
+- Replay the changes from feature_1 onto main, starting from the best common ancestor.
+- Records the result as a new commit, in our case, F.
+- F is special because it has two parents, C and E.
+
+## Merge Log
 
 Run ```git log --oneline --graph --all``` and you should see a nice ASCII art representation of your commit history
+```git log --oneline --decorate --graph --parents```
+
+Each asterisk `*` represents a commit in the repository. There are multiple commit hashes on each line because the --parents flag logs the parent hash(es) as well.
+
+## Fast forward merge
+
+```bash
+      C     feature_1
+     /
+A - B       main
+```
+And we run this while on main:
+```git merge feature_1```
+Because feature_1 has all the commits that main has, Git automatically does a fast-forward merge. It just moves the pointer of the "base" branch to the tip of the "feature" branch:
+```bash
+            feature_1
+A - B - C   main
+```
+
+This is a common workflow when working with Git on a team of developers:
+- Create a branch for a new change
+- Make the change
+- Merge the branch back into main (or whatever branch your team dubs the "default" branch)
+- Remove the branch ```git branch -d add_classics```
+- Repeat
+
+## Rebase
