@@ -497,3 +497,23 @@ git log --oneline
 ## Git files
 
 Git stores all its information in files in the .git subdirectory at the root of your project, even information about branches. The "heads" (or "tips") of branches are stored in the .git/refs/heads directory. If you cat one of the files in that directory, you should be able to see the commit hash that the branch points to.
+
+# Chapter 5: Merge
+
+Mutiple branches are used to safely make changes without affecting your primary branch. However, once you're happy with your changes, you'll want to merge them back into the main branch so that they make their way into the final product.
+
+Let's say you're in a state where you have two branches, each with their own unique commits:
+``` bash
+A - B - C    main
+   \
+    D - E    other_branch
+```
+
+If you merge other_branch into main, Git combines both branches by creating a new commit that has both histories as parents. In the diagram below, F is a merge commit that has C and E as parents. F brings all the changes from D and E back into the main branch.
+```bash
+A - B - C - F    main
+   \     /
+    D - E        other_branch
+```
+
+Run ```git log --oneline --graph --all``` and you should see a nice ASCII art representation of your commit history
