@@ -669,3 +669,151 @@ You can also push a local branch to a remote with a different name:
 
 You can also delete a remote branch by pushing an empty branch to it:
 ```git push origin :<remotebranch>```
+
+## Git Pull
+
+Fetching is nice, but most of the time we want the actual file changes from a remote repo, not just the metadata.
+
+```git pull [<remote> <branch>]```
+The [...] syntax means that the bracketed remote and branch are optional. If you execute git pull without anything specified it will pull your current branch from the remote repo.
+
+## Pull Request
+Imagine a central (remote) GitHub repo with a team contributing code to it. Each one commits their work locally and pushes it directly to the GitHub repo's main branch. If it sounds like an easy way to have a broken mess of a codebase, it's because it is!
+
+This is why developers merge branches on GitHub through pull requests.
+
+On GitHub, a pull request is a way to propose changes, typically to the rest of your team, or to the maintainer of a project you're contributing to.
+
+Pull requests allow team members to see what changes are being proposed and to discuss them before they are merged into the main codebase.
+
+## Workflow
+
+While on the topic of pull requests, I want to share a note on my simple workflow. 90% of the time, you're only using a handful of git commands to get your coding work done.
+
+Keep Stuff on GitHub
+I keep all my serious projects on GitHub. That way if my computer explodes, I have a backup, and if I'm ever on another computer, I can just clone the repo and get back to work.
+
+Rebase vs. Merge
+I've configured Git to rebase by default on pull, rather than merge so I keep a linear history. If you want to do the same, you can add this to your global Git config:
+```git config set --global pull.rebase true```
+
+-My Solo Workflow
+When I'm working by myself, I usually stick to a single branch, main. I mostly use Git on solo projects to keep a backup remotely and to keep a history of my changes. I only rarely use separate branches.
+Make changes to files
+git add . (or git add <files> if I only want to add specific files)
+git commit -m "a message describing the changes"
+git push origin main
+It really is that simple for most solo work. git log, git reset, and some others are, of course, useful from time to time, but the above is the core of what I do day-to-day.
+
+- My Team Workflow
+When you're working with a team, Git gets a bit more involved (and we'll cover more of this in part 2 of this course). Here's what I do:
+Update my local main branch with git pull origin main
+Checkout a new branch for the changes I want to make with git switch -c <branchname>
+Make changes to files
+git add .
+git commit -m "a message describing the changes"
+git push origin <branchname> (I push to the new branch name, not main)
+Open a pull request on GitHub to merge my changes into main
+Ask a team member to review my pull request
+Once approved, click the "Merge" button on GitHub to merge my changes into main
+Delete my feature branch, and repeat with a new branch for the next set of changes
+
+# Chapter 9: Gitignore
+A problem arises when we want to put files in our project's directory, but we don't want to track them with Git. A .gitignore file solves this
+If you are building a server, you probably want to ignore .env files that might hold private keys.
+
+Here's example contents of a .gitignore file, which exists at the root of a repo:
+
+``` bash
+node_modules
+.env
+```
+
+## Nested gitignore
+our .gitignore file does not necessarily need to be at the root of your project.
+
+It's fairly common to have multiple .gitignore files in different directories throughout a project. A nested .gitignore file only applies to the directory it's in and its subdirectories.
+
+Let's say you have the following setup:
+``` bash
+.
+├── src/
+│   └── assets/
+│       ├── .gitignore
+│       ├── cover_art.jpg
+│       └── onlydevs.png
+├── main.py
+├── tests.py
+├── venv/
+│   └── bin/
+│       ├── activate
+│       └── python
+└── .gitignore
+```
+Here are the contents of src/assets/.gitignore:
+``` bash
+onlydevs.png
+main.py
+```
+Here are the contents of the root .gitignore:
+```venv/bin/activate```
+
+## Patterns
+It would be rough if .gitignore files only accepted exact filepath section names. Luckily, they don't!
+
+Let's go over some of the most common patterns.
+
+Wildcards
+The * character matches any number of characters except for a slash (/). For example, to ignore all .txt files, you could use the following pattern:
+
+*.txt
+
+This would ignore files like /princess_diaries.txt and /contacts/your_mom.txt since they're both .txt files.
+
+Rooted Patterns
+Patterns starting with a / are anchored to the directory containing the .gitignore file. For example, this would ignore a main.py in the root directory, but not in any subdirectories:
+
+/main.py
+
+This ignores /main.py but not /src/main.py since /src is a subdirectory.
+
+Negation
+You can negate a pattern by prefixing it with an exclamation mark (!). For example, to ignore all .txt files except for important.txt, you could use the following pattern:
+
+``` bash
+*.txt
+!/important.txt
+```
+
+This would not ignore /important.txt, but would ignore /self_affirmations/important.txt.
+
+Comments
+You can add comments to your .gitignore file by starting a line with a #. For example:
+
+``` bash
+# Ignore all .txt files
+*.txt
+```
+
+Comments are especially helpful when doing something unconventional or complex, especially when collaborating.
+
+Order Matters
+The order of patterns in a .gitignore file determines their effect, and patterns can override each other. For example:
+
+temp/*
+!temp/instructions.md
+
+Everything in the temp/ directory would be ignored except for instructions.md. If the order were reversed, instructions.md would be ignored.
+
+## What to ignore
+What to Ignore
+We've talked about how to ignore files, but the deeper question is what should you ignore? Here are some rules of thumb for coding projects:
+- Ignore things that can be generated (e.g. compiled code, minified files, etc.)
+- Ignore dependencies (e.g. node_modules, venv, packages, etc.)
+- Ignore things that are personal or specific to how you like to work (e.g. editor settings)
+- Ignore things that are sensitive or dangerous (e.g. .env files, passwords, API keys, etc.)
+
+NOTE: 
+If you accidentally staged or committed advert.html, adding it to the .gitignore file won't remove it from the repository. You'll need to remove it manually (at which point it will continue to be ignored going forward):
+
+git rm --cached advert.html
