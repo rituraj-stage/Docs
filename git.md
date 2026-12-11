@@ -382,360 +382,1186 @@ Git Repository
 | `git log` | View commit history |
 | `git log --oneline` | View compact commit history |
 
-# Chapter 3: Internals
 
-Git is made up of objects that are stored in the `.git/objects` directory. A commit is just a type of object.
+# Chapter 3: Git Internals
 
-Git stores an entire snapshot of files on a per-commit level. I always assumed each commit only stored the changes made in that commit.
+## 1. Understanding Git Internals
 
-Git does have some performance optimizations so that your .git directory doesn't get too unbearably large.
-- Git compresses and packs files to store them more efficiently.
-- Git deduplicates files that are the same across different commits. If a file doesn't change between commits, Git will only store it once.
+Git stores its data as objects inside the `.git/objects` directory.
 
-## Get
+A commit is itself a type of Git object. Git uses different types of objects to manage the repository and its history.
 
- `get` subcommand is useful for getting a single value.
+One important concept to understand is that Git stores snapshots of files rather than simply storing the changes made in each commit.
 
-```git config get <key>```
+For example, if you modify a file and create a new commit, Git records the new snapshot. However, it does not unnecessarily duplicate identical file contents.
 
-Keys are in the format <section>.<keyname>. For example:
+### 1.1 Git Storage Optimization
+
+Git uses several optimization techniques to keep the `.git` directory efficient:
+
+- **Compression and Packing:** Git compresses and packs objects to reduce storage requirements.
+- **Deduplication:** If a file remains unchanged across multiple commits, Git reuses the same stored object instead of storing duplicate content.
+
+These optimizations make Git efficient even when working with large repositories and long commit histories.
+
+---
+
+## 2. Git Config Get
+
+The `get` subcommand retrieves a single configuration value.
+
+### Syntax
+
+```bash
+git config get <key>
+```
+
+Configuration keys follow this format:
+
+```text
+<section>.<keyname>
+```
+
+Examples:
+
+```text
 user.name
+user.email
 webflyx.ceo
+```
 
-## Unset
+To retrieve your configured Git username:
 
- `unset` subcommand is used to remove a configuration value. For example:
+```bash
+git config get user.name
+```
 
-```git config unset <key>```
+To retrieve your configured email:
 
-## Duplicates
+```bash
+git config get user.email
+```
 
-The unset --all command is useful if you ever really want to purge all instances of a key from your configuration. Conversely, the unset subcommand by itself only works with a single instance of a key.
+---
 
+## 3. Git Config Unset
+
+The `unset` subcommand removes a configuration value.
+
+### Syntax
+
+```bash
+git config unset <key>
+```
+
+Example:
+
+```bash
+git config unset user.name
+```
+
+This removes the `user.name` configuration entry from the applicable configuration scope.
+
+### 3.1 Removing Duplicate Configuration Values
+
+Git configuration files can contain multiple entries for the same key.
+
+If you want to remove all instances of a particular configuration key, use the `--all` flag.
+
+```bash
 git config unset --all example.key
+```
 
-## Remove a Section
+**Note:**
+- `git config unset <key>` removes a single matching value.
+- `git config unset --all <key>` removes all matching values.
 
- While we can store any key/value pairs we want in our Git configuration, that doesn't mean we should.
+---
 
-The remove-section subcommand is used to remove an entire section from your Git configuration. For example:
+## 4. Removing a Configuration Section
 
+Git allows you to organize configuration values into sections.
+
+If you want to remove an entire section, use the `remove-section` subcommand.
+
+### Syntax
+
+```bash
 git config remove-section <section>
+```
 
-## Locations
+Example:
 
-There are several locations where Git can be configured. From more general to more specific, they are:
+```bash
+git config remove-section webflyx
+```
 
-system: /etc/gitconfig, a file that configures Git for all users on the system
+This removes the entire `webflyx` section and all its configuration values.
 
-global: ~/.gitconfig, a file that configures Git for all projects of a user
+**Important:** Be careful when removing configuration sections because all settings inside that section will be deleted.
 
-local: .git/config, a file that configures Git for a specific project
+---
 
-worktree: .git/config.worktree, a file that configures Git for one worktree (a separate checkout) of a project
+## 5. Git Configuration Locations
 
-In my experience, 90% of the time you will be using --global to set things like your username and email. The other 9% of the time you will be using --local to set project-specific configurations. The last 1% of the time you might need to futz with system and worktree configurations, but it's extremely rare.
+Git configuration can be stored at different levels.
 
-### Overriding
+From the most general to the most specific, the configuration locations are:
 
-If you set a configuration in a more specific location, it will override the same configuration in a more general location. For example, if you set user.name in the local configuration, it will override the user.name set in the global configuration.
+| Level | Location | Description |
+|---|---|---|
+| System | `/etc/gitconfig` | Applies to all users on the system |
+| Global | `~/.gitconfig` | Applies to all repositories of the current user |
+| Local | `.git/config` | Applies to a specific repository |
+| Worktree | `.git/config.worktree` | Applies to a specific worktree |
 
+### 5.1 System Configuration
+
+The system configuration applies to every user on the machine.
+
+```bash
+git config --system <key> <value>
+```
+
+### 5.2 Global Configuration
+
+The global configuration applies to all repositories belonging to the current user.
+
+```bash
+git config --global <key> <value>
+```
+
+This is commonly used to configure your username and email.
+
+### 5.3 Local Configuration
+
+The local configuration applies only to the current repository.
+
+```bash
+git config --local <key> <value>
+```
+
+This is useful when a particular project requires a different username or email address.
+
+### 5.4 Worktree Configuration
+
+Worktree configuration applies to an individual Git worktree.
+
+It is useful when working with multiple working directories associated with the same repository.
+
+### 5.5 Configuration Priority
+
+When the same configuration key exists at multiple levels, the more specific configuration overrides the more general one.
+
+The priority is:
+
+```text
+System < Global < Local < Worktree
+```
+
+For example, if `user.name` is configured globally as `Ritu` but locally as `Developer`, the local configuration takes precedence in that repository.
+
+**Practical Tip:**
+
+Most of the time, you will use:
+
+- `--global` for general user settings.
+- `--local` for project-specific settings.
+- `--system` and `--worktree` only when required.
+
+---
 
 # Chapter 4: Branching
 
-A Git branch allows you to keep track of different changes separately. A branch is just a named pointer to a specific commit. When you create a branch, you are creating a new pointer to a specific commit. The commit that the branch points to is called the tip of the branch.
+## 1. Understanding Git Branches
 
-For example, let's say you have a big web project and you want to experiment with changing the color scheme. Instead of changing the entire project directly (as of right now, our master branch), you can create a new branch called color_scheme and work on that branch. When you're done, if you like the changes, you can merge the color_scheme branch back into the master branch to keep the changes. If you don't like the changes, you can simply delete the color_scheme branch and go back to the master branch.
+A Git branch allows you to work on different changes independently without affecting the primary development branch.
 
-Check which branch you're currently on by running:
-```git branch```
+A branch is essentially a named pointer to a specific commit.
 
-## Rename a branch
+The commit currently pointed to by a branch is called the **tip of the branch**.
 
-```git branch -m oldname newname```
+### Why Do We Need Branches?
 
-Two Ways to Create a Branch
+Imagine you are working on a web application and want to experiment with a new color scheme.
 
-```git branch my_new_branch```
+Instead of making changes directly to the `master` branch, you can create a separate branch named `color_scheme`.
 
-This creates a new branch called my_new_branch. The thing is, I rarely use this command because usually I want to create a branch and switch to it immediately. So I use this command instead:
+You can then:
 
-```git switch -c my_new_branch```
+1. Make changes inside the `color_scheme` branch.
+2. Test your implementation.
+3. Merge the branch into `master` if the changes are successful.
+4. Delete the branch if you no longer need it.
 
-The switch command allows you to switch branches. Including the -c flag tells Git to create a new branch and switch to it.
+This allows developers to work on multiple features independently.
 
-When you create a new branch, it uses the current commit you are on as the branch base. 
+---
 
-To switch to a branch called new_branch:
+## 2. List Branches
 
-``` bash
-git switch new_branch
+To see all local branches in your repository, run:
 
-# or, the old way:
-git checkout new_branch
+```bash
+git branch
 ```
-## Log flags
-There are a few flags to use from time to time to make the output easier to read.
 
-The first is --decorate. It can be one of:
-short (the default)
-full (shows the full ref name)
-no (no decoration)
+The currently active branch is marked with an asterisk (`*`).
 
---decorate is now automatically applied when git log prints to a terminal, as of version 2.13.0. Here are more options you should know:
+Example:
 
-Run git log --decorate=full. You should see that instead of just using your branch name, it will show the full ref name. A ref is just a pointer to a commit. All branches are refs, but not all refs are branches.
+```text
+* master
+  feature
+  bug-fix
+```
 
-Run git log --decorate=no. You should see that the branch names are no longer shown at all.
+---
 
-The second is --oneline. This flag will show you a more compact view of the log. I use this one all the time, it just makes it so much easier to see what's going on.
+## 3. Renaming a Branch
 
-``` bash
+To rename an existing branch, use:
+
+```bash
+git branch -m <oldname> <newname>
+```
+
+Example:
+
+```bash
+git branch -m master main
+```
+
+This renames the `master` branch to `main`.
+
+---
+
+## 4. Creating a New Branch
+
+There are two common ways to create a branch.
+
+### 4.1 Create a Branch Without Switching
+
+```bash
+git branch <branch_name>
+```
+
+Example:
+
+```bash
+git branch feature
+```
+
+This creates a new branch named `feature` but keeps you on your current branch.
+
+### 4.2 Create and Switch to a New Branch
+
+Usually, you want to create a branch and immediately start working on it.
+
+Use:
+
+```bash
+git switch -c <branch_name>
+```
+
+Example:
+
+```bash
+git switch -c feature
+```
+
+The `-c` flag tells Git to create a new branch and switch to it.
+
+A newly created branch starts from the commit currently checked out.
+
+---
+
+## 5. Switching Between Branches
+
+To switch to an existing branch, use:
+
+```bash
+git switch <branch_name>
+```
+
+Example:
+
+```bash
+git switch main
+```
+
+The older command for switching branches is:
+
+```bash
+git checkout <branch_name>
+```
+
+Both commands can switch branches, but `git switch` is designed specifically for branch switching.
+
+---
+
+## 6. Git Log Flags
+
+Git provides several options to customize the output of the commit history.
+
+### 6.1 Decorate
+
+The `--decorate` flag controls how references such as branch names and tags are displayed in the commit history.
+
+Available options:
+
+| Option | Description |
+|---|---|
+| `short` | Displays shortened reference names |
+| `full` | Displays full reference names |
+| `no` | Hides reference decorations |
+
+Display full reference names:
+
+```bash
+git log --decorate=full
+```
+
+Hide branch names and other decorations:
+
+```bash
+git log --decorate=no
+```
+
+**Note:** Modern Git automatically enables short decoration when displaying logs in a terminal.
+
+A reference (ref) is simply a pointer to a commit. Branches are references, but not all references are branches.
+
+### 6.2 Oneline
+
+The `--oneline` flag displays each commit in a compact format.
+
+```bash
 git log --oneline
 ```
 
-## Git files
+This displays:
+- Abbreviated commit hash.
+- Commit message.
 
-Git stores all its information in files in the .git subdirectory at the root of your project, even information about branches. The "heads" (or "tips") of branches are stored in the .git/refs/heads directory. If you cat one of the files in that directory, you should be able to see the commit hash that the branch points to.
+It is especially useful when you want to understand the commit history quickly.
 
-# Chapter 5: Merge
+---
 
-Mutiple branches are used to safely make changes without affecting your primary branch. However, once you're happy with your changes, you'll want to merge them back into the main branch so that they make their way into the final product.
+## 7. Git References and Internal Files
 
-Let's say you're in a state where you have two branches, each with their own unique commits:
-``` bash
-A - B - C    main
-   \
-    D - E    other_branch
+Git stores its internal information inside the `.git` directory located at the root of the repository.
+
+Branch references are stored inside:
+
+```text
+.git/refs/heads/
 ```
 
-If you merge other_branch into main, Git combines both branches by creating a new commit that has both histories as parents. In the diagram below, F is a merge commit that has C and E as parents. F brings all the changes from D and E back into the main branch.
+Each file inside this directory represents a branch and contains the commit hash to which that branch points.
+
+For example, to inspect the `main` branch reference:
+
 ```bash
-A - B - C - F    main
-   \     /
-    D - E        other_branch
+cat .git/refs/heads/main
 ```
-A merge commit is the result of merging two branches together.
-And we merge other_branch into main by running this while on main:
+
+The output will contain the commit hash associated with that branch.
+
+---
+
+# Chapter 5: Merging and Rebasing
+
+## 1. Understanding Git Merge
+
+Branches allow developers to work on different features independently.
+
+Once a feature is complete, its changes can be integrated back into the main development branch using merging.
+
+Imagine we have two branches with separate commits:
+
+```text
+A - B - C    main
+     \
+      D - E  other_branch
+```
+
+Here:
+- `main` contains commits A, B, and C.
+- `other_branch` contains commits D and E in addition to the shared history.
+
+### 1.1 Merge Two Branches
+
+To merge `other_branch` into `main`, first switch to the `main` branch.
+
 ```bash
 git switch main
+```
+
+Then execute:
+
+```bash
 git merge other_branch
 ```
 
-The merge will:
-- Find the "merge base" commit, or "best common ancestor" of the two branches. In this case, A.
-- Replay the changes from main, starting from the best common ancestor, into a new commit.
-- Replay the changes from feature_1 onto main, starting from the best common ancestor.
-- Records the result as a new commit, in our case, F.
-- F is special because it has two parents, C and E.
+Git combines the changes from both branches.
 
-## Merge Log
+### 1.2 Merge Commit
 
-Run ```git log --oneline --graph --all``` and you should see a nice ASCII art representation of your commit history
-```git log --oneline --decorate --graph --parents```
+When Git creates a merge commit, it combines the histories of both branches.
 
-Each asterisk `*` represents a commit in the repository. There are multiple commit hashes on each line because the --parents flag logs the parent hash(es) as well.
+The resulting history looks like this:
 
-## Fast forward merge
-
-```bash
-      C     feature_1
-     /
-A - B       main
-```
-And we run this while on main:
-```git merge feature_1```
-Because feature_1 has all the commits that main has, Git automatically does a fast-forward merge. It just moves the pointer of the "base" branch to the tip of the "feature" branch:
-```bash
-            feature_1
-A - B - C   main
+```text
+A - B - C ----- F    main
+     \         /
+      D - E -------- other_branch
 ```
 
-This is a common workflow when working with Git on a team of developers:
-- Create a branch for a new change
-- Make the change
-- Merge the branch back into main (or whatever branch your team dubs the "default" branch)
-- Remove the branch ```git branch -d add_classics```
-- Repeat
+Here:
+- A, B, and C belong to the original main history.
+- D and E belong to the other branch.
+- F is the merge commit.
 
-## Rebase
-Say we have a branch, feature_1, that needs to be updated with the latest commit from main, C. Normally, we'd use merge to bring those changes into our branch
-Merge created a new merge commit. 
+A merge commit normally has two parents: C and E.
 
-If we use Rebase. No merge commit! It simply replays the commits from feature_1 on top of main for a clean history.
+### 1.3 How Git Performs a Merge
 
-Say main was updated since we started working on our current branch (let's pretend we're on one called jdsl) and we want bring those changes over, it's usually best to rebase jdsl onto main. While on the jdsl branch, we'd run:
+For a typical three-way merge, Git:
+
+1. Finds the common ancestor (merge base) of the two branches.
+2. Compares the changes made on both branches since that ancestor.
+3. Combines the changes.
+4. Creates a merge commit when necessary.
+
+If conflicting changes are found, Git requires you to resolve the merge conflicts before completing the merge.
+
+---
+
+## 2. Viewing Merge History
+
+Git provides useful flags to visualize the commit history.
+
+Run:
+
+```bash
+git log --oneline --graph --all
+```
+
+This displays the commit history in a compact graphical representation.
+
+For additional information, use:
+
+```bash
+git log --oneline --decorate --graph --parents
+```
+
+### Understanding the Output
+
+- `--oneline`: Displays each commit in a single line.
+- `--decorate`: Displays branch names and references.
+- `--graph`: Displays an ASCII representation of the commit history.
+- `--parents`: Displays the parent commit hashes.
+- `--all`: Shows commits reachable from all references.
+
+Each asterisk (`*`) represents a commit.
+
+Multiple commit hashes on a line indicate the commit and its parent commit or commits.
+
+---
+
+## 3. Fast-Forward Merge
+
+A fast-forward merge happens when the target branch is directly behind the branch being merged.
+
+Consider the following history:
+
+```text
+        C    feature_1
+       /
+A - B        main
+```
+
+Here, `feature_1` contains all commits from `main` plus an additional commit C.
+
+Switch to `main`:
+
+```bash
+git switch main
+```
+
+Merge the feature branch:
+
+```bash
+git merge feature_1
+```
+
+Since `main` has no additional commits that are missing from `feature_1`, Git can simply move the `main` pointer forward.
+
+The resulting history becomes:
+
+```text
+A - B - C    main
+        ^
+        feature_1
+```
+
+No additional merge commit is required.
+
+### 3.1 Common Branching Workflow
+
+A typical feature development workflow looks like this:
+
+1. Create a new branch for a feature.
+2. Make the required changes.
+3. Test the changes.
+4. Merge the feature branch into `main`.
+5. Delete the feature branch.
+
+Delete a merged branch using:
+
+```bash
+git branch -d feature_1
+```
+
+Repeat the process for the next feature.
+
+---
+
+## 4. Git Rebase
+
+Rebase is another way to integrate changes from one branch into another.
+
+Unlike a traditional merge, rebase replays commits on top of another branch.
+
+Consider a situation where `main` receives new commits after you created your feature branch.
+
+Instead of merging `main` into your feature branch, you can rebase your feature branch onto `main`.
+
+### 4.1 Rebase Example
+
+Suppose you are working on a branch named `jdsl`, and the `main` branch has received new changes.
+
+While on the `jdsl` branch, run:
+
 ```bash
 git rebase main
 ```
-How this command rebases jdsl onto main:
-- Gets the latest commit from main to use as the temporary new base during the rebase.
-- Replays each commit from jdsl one at a time from oldest to newest onto this temporary location.
-- Updates the jdsl branch to point to the last replayed commit in the temporary location, making this the new permanent jdsl.
-- jdsl now includes all changes from main, but main is unaffected.
 
-### When to rebase
+Git performs the following operations:
 
-`git rebase` and `git merge` are different tools.
-An advantage of merge is that it preserves the true history of the project. It shows when branches were merged and where. One disadvantage is that it can create a lot of merge commits, which can make the history harder to read and understand.
+1. Finds the common ancestor between `jdsl` and `main`.
+2. Identifies the commits that exist on `jdsl` but not on `main`.
+3. Replays those commits, one at a time, on top of the latest `main` commit.
+4. Updates the `jdsl` branch to point to the newly created commit history.
 
-A linear history is generally easier to read, understand, and work with. Some teams enforce the usage of one or the other on their main branch, but generally speaking, you'll be able to do whatever you want with your own branches.
+The `main` branch remains unchanged.
 
-Note: You should never rebase a public branch (like main) onto anything else. Other developers have it checked out, and if you change its history, you'll cause a lot of problems for them.
-However, with your own branch, you can rebase onto other branches (including a public branch like main) as much as you want.
+### 4.2 Merge vs Rebase
 
-# Chapter 6: Reset
-One of the major benefits of using Git is the ability to undo changes. There are a lot of different ways to do this:
+| Merge | Rebase |
+|---|---|
+| Combines branch histories | Replays commits on top of another branch |
+| Can create merge commits | Usually creates a linear history |
+| Preserves the original branch structure | Rewrites commit history |
+| Useful when preserving merge history matters | Useful for maintaining a cleaner history |
 
-## git reset soft
-The git reset command can be used to undo the last commit(s) or any changes in the index (staged but not committed changes) and the worktree (unstaged and not committed changes).
+### 4.3 When to Use Rebase
+
+Both merge and rebase are useful tools.
+
+**Advantages of Merge:**
+- Preserves the actual history of branch integration.
+- Shows when different branches were combined.
+- Does not rewrite existing commits.
+
+**Advantages of Rebase:**
+- Maintains a linear commit history.
+- Makes the history easier to read.
+- Avoids unnecessary merge commits.
+
+### Important: Never Rebase Shared Public Branches
+
+Avoid rebasing branches such as `main` that other developers are already using.
+
+Rebasing changes commit history and creates new commit hashes. This can cause synchronization problems for other developers.
+
+Rebasing your own feature branch is generally safe, provided you understand the effects of rewriting history.
+
+---
+
+# Chapter 6: Git Reset
+
+## 1. Understanding Git Reset
+
+One of the major advantages of Git is the ability to undo changes.
+
+The `git reset` command can be used to move the current branch to a previous commit and optionally modify the staging area and working directory.
+
+Git provides three commonly used reset modes:
+
+- `--soft`
+- `--mixed` (default)
+- `--hard`
+
+---
+
+## 2. Git Reset Soft
+
+The `--soft` option moves the current branch pointer to a specified commit without modifying the staging area or working directory.
+
+### Syntax
+
 ```bash
-git reset --soft COMMITISH
+git reset --soft <commit_hash>
 ```
-The --soft option is useful if you just want to go back to a previous commit, but keep all of your changes. Committed changes will be uncommitted and staged, while uncommitted changes will remain staged or unstaged as before.
 
-## git reset hard
+Example:
+
 ```bash
-git reset --hard COMMITHASH
+git reset --soft HEAD~1
 ```
-The --hard flag makes your working directory and staging area match the specified commit exactly, discarding any local changes. This is useful if you just want to go back to a previous commit and discard all the changes.
 
-NOTE
-I want to stress how dangerous this command can be. If you were to simply delete a committed file, it would be trivially easy to recover because it is tracked in Git. However, if you used git reset --hard to undo committing that file, it would be deleted for good.
+This moves the current branch back by one commit.
 
-Always be careful when using git reset --hard. It's a powerful tool, but it's also a dangerous one.
+The changes from the undone commit remain staged.
 
-### Reset to a Specific Commit
-If you want to reset back to a specific commit, you can use the git reset --hard command and provide a commit hash. For example:
+### When to Use Soft Reset
 
-```git reset --hard a1b2c3d```
+Use `--soft` when:
+- You want to undo your last commit.
+- You want to keep the changes.
+- You want to make additional modifications before committing again.
 
-This will reset your working directory and index to the state of that commit, and all the changes made after that commit are lost forever.
+---
 
-# Chapter 7: Remote
-Often our frenemies (read: coworkers) make code changes that we need to begrudgingly accept into our pristine bug-free repos. /s
+## 3. Git Reset Mixed
 
-This is where the "distributed" in "distributed version control system" comes from. We can have "remotes," which are just external repos with mostly the same Git history as our local repo.
+The `--mixed` option is the default reset mode.
 
-When it comes to Git (the CLI tool), there really isn't a "central" repo. GitHub is just someone else's repo. Only by convention and convenience have we, as developers, started to use GitHub as a "source of truth" for our code.
+It moves the current branch pointer and resets the staging area, but it does not discard changes from the working directory.
 
-## Adding a remote
-In Git, another repo is called a "remote." The standard convention is that when you're treating the remote as the "authoritative source of truth" (such as GitHub), you would name it the "origin."
+### Syntax
 
-By "authoritative source of truth" we mean that it's the one you and your team treat as the "true" repo. It's the one that contains the most up-to-date version of the accepted code.
+```bash
+git reset --mixed <commit_hash>
+```
 
-```git remote add <name> <uri>```
+Example:
 
-## Fetch
-Adding a remote to our Git repo does not mean that we automagically have all the contents of the remote. First, we need to fetch the contents.
-Now, to bring the remote webflyx repo's info into our webflyx-local repo, we have to fetch it.
-```git fetch```
-Just because we fetched all of the metadata from the remote webflyx repo doesn't mean we have all of the files.
+```bash
+git reset --mixed HEAD~1
+```
 
-The git log command isn't only useful for your local repo. You can log the commits of a remote repo as well!
-```git log <remote>/<branch>```
+After this operation:
+- The previous commit is undone.
+- Changes are removed from the staging area.
+- The actual file modifications remain in your working directory.
 
-For example, if you wanted to see the commits of a branch named primeagen from a remote named origin you would run:
-```git log origin/primeagen```
+You can stage and commit these changes again whenever required.
 
-Just as we merged branches within a single local repo, we can also merge branches between local and remote repos.
+---
+
+## 4. Git Reset Hard
+
+The `--hard` option resets the current branch, staging area, and working directory to match the specified commit.
+
+### Syntax
+
+```bash
+git reset --hard <commit_hash>
+```
+
+Example:
+
+```bash
+git reset --hard HEAD~1
+```
+
+After this operation:
+- The current branch points to the specified commit.
+- Staged changes are discarded.
+- Uncommitted working directory changes are discarded.
+
+### Important: Be Careful with Hard Reset
+
+`git reset --hard` is a potentially destructive command.
+
+Changes that were not committed can be permanently lost.
+
+Although committed objects may sometimes be recoverable through Git's reflog or object database, you should never depend on recovery being possible.
+
+Always check your repository status before using this command.
+
+---
+
+## 5. Reset to a Specific Commit
+
+You can reset your repository to any specific commit by providing its hash.
+
+Example:
+
+```bash
+git reset --hard a1b2c3d
+```
+
+This moves the current branch to the specified commit and makes the staging area and working directory match it.
+
+Changes after that commit will no longer be part of the current branch history.
+
+---
+
+## 6. Quick Comparison of Reset Modes
+
+| Reset Mode | Branch | Staging Area | Working Directory |
+|---|---|---|---|
+| `--soft` | Reset | Unchanged | Unchanged |
+| `--mixed` | Reset | Reset | Unchanged |
+| `--hard` | Reset | Reset | Reset |
+
+### Quick Reference
+
+```bash
+# Undo the last commit but keep changes staged
+git reset --soft HEAD~1
+
+# Undo the last commit and unstage changes
+git reset --mixed HEAD~1
+
+# Undo the last commit and discard local changes
+git reset --hard HEAD~1
+```
+
+---
+
+# Chapter 7: Git Remote
+
+## 1. Understanding Git Remotes
+
+Git is a distributed version control system.
+
+This means developers can maintain their own local repositories while sharing changes with other repositories.
+
+A **remote** is a reference to another Git repository, usually hosted on a remote server.
+
+For example:
+- Your local repository exists on your computer.
+- A remote repository may exist on GitHub.
+- Other developers can maintain their own local copies.
+
+Git does not require a central repository. However, teams often use GitHub as the shared source of truth for their projects.
+
+---
+
+## 2. Adding a Remote
+
+Another repository connected to your local repository is called a remote.
+
+The most common remote name is `origin`.
+
+This is a naming convention, not a special Git keyword.
+
+### Syntax
+
+```bash
+git remote add <name> <uri>
+```
+
+Example:
+
+```bash
+git remote add origin https://github.com/username/webflyx.git
+```
+
+Here:
+- `origin` is the remote name.
+- The URL points to the remote repository.
+
+### 2.1 View Configured Remotes
+
+To list all configured remotes:
+
+```bash
+git remote
+```
+
+To display remote names and their URLs:
+
+```bash
+git remote -v
+```
+
+---
+
+## 3. Git Fetch
+
+Adding a remote does not automatically download its repository information.
+
+To retrieve information from the remote repository, use `git fetch`.
+
+```bash
+git fetch
+```
+
+To fetch from a specific remote:
+
+```bash
+git fetch origin
+```
+
+### What Does Fetch Do?
+
+`git fetch` downloads new commits and references from the remote repository.
+
+However, it does not automatically merge those changes into your current local branch.
+
+It updates remote-tracking references such as:
+
+```text
+origin/main
+origin/feature
+```
+
+**Important:** Fetching updates repository metadata and objects, but it does not automatically update the files in your working directory.
+
+---
+
+## 4. Viewing Remote Commit History
+
+You can inspect the commit history of a remote-tracking branch using `git log`.
+
+### Syntax
+
+```bash
+git log <remote>/<branch>
+```
+
+Example:
+
+```bash
+git log origin/main
+```
+
+To view the commits of a branch named `primeagen` on the `origin` remote:
+
+```bash
+git log origin/primeagen
+```
+
+---
+
+## 5. Merging Remote Changes
+
+Just as you can merge branches within a local repository, you can merge remote-tracking branches into your local branches.
+
+### Syntax
+
 ```bash
 git merge <remote>/<branch>
 ```
-For example, if you wanted to merge the primeagen branch of the remote origin into your local main branch, you would run this inside the local repo while on the main branch:
 
-```git merge origin/primeagen```
+Example:
 
-# Chapter 8: Repository
+```bash
+git switch main
+git merge origin/primeagen
+```
 
-GitHub is the most popular website for Git repositories (projects) online. That is, for hosting "remotes" on a central website. GitHub serves several purposes:
-- As a backup of all your code on the cloud in case something happens to your computer
-- As a central place to share your code and collaborate on it with others
-- As a public portfolio for your coding projects
+This merges the commits from `origin/primeagen` into your local `main` branch.
 
-## Git != GitHub
+**Note:** Make sure you are on the intended target branch before running the merge command.
 
-Just like we created a webflyx-local repo and used webflyx as a remote, GitHub makes it easy to create "remote" repos that are hosted on their servers.
+---
 
-## Git Push
+# Chapter 8: GitHub and Collaboration
 
-The git push command pushes (sends) local changes to any "remote" - in our case, GitHub. For example, to push our local main branch's commits to the remote origin's main branch we would run:
+## 1. Understanding GitHub
 
-```git push origin main```
+GitHub is one of the most popular platforms for hosting Git repositories online.
 
-### Alternative Options
-You can also push a local branch to a remote with a different name:
-```git push origin <localbranch>:<remotebranch>```
+It provides a place to store, share, and collaborate on code.
 
-You can also delete a remote branch by pushing an empty branch to it:
-```git push origin :<remotebranch>```
+### Why Use GitHub?
 
-## Git Pull
+GitHub serves several important purposes:
 
-Fetching is nice, but most of the time we want the actual file changes from a remote repo, not just the metadata.
+- **Backup:** Keeps a remote copy of your code in case something happens to your computer.
+- **Collaboration:** Allows developers to work together on the same project.
+- **Portfolio:** Provides a public platform to showcase your coding projects.
+- **Code Review:** Allows developers to review and discuss proposed changes.
 
-```git pull [<remote> <branch>]```
-The [...] syntax means that the bracketed remote and branch are optional. If you execute git pull without anything specified it will pull your current branch from the remote repo.
+---
 
-## Pull Request
-Imagine a central (remote) GitHub repo with a team contributing code to it. Each one commits their work locally and pushes it directly to the GitHub repo's main branch. If it sounds like an easy way to have a broken mess of a codebase, it's because it is!
+## 2. Git and GitHub Are Different
 
-This is why developers merge branches on GitHub through pull requests.
+Git and GitHub are not the same thing.
 
-On GitHub, a pull request is a way to propose changes, typically to the rest of your team, or to the maintainer of a project you're contributing to.
+| Git | GitHub |
+|---|---|
+| Version control system | Hosting and collaboration platform |
+| Runs locally on your computer | Primarily accessed through the internet |
+| Tracks changes and commit history | Hosts remote Git repositories |
+| Works without GitHub | Uses Git to manage repositories |
 
-Pull requests allow team members to see what changes are being proposed and to discuss them before they are merged into the main codebase.
+GitHub makes it easy to host remote repositories, but Git itself does not depend on GitHub.
 
-## Workflow
+---
 
-While on the topic of pull requests, I want to share a note on my simple workflow. 90% of the time, you're only using a handful of git commands to get your coding work done.
+## 3. Git Push
 
-Keep Stuff on GitHub
-I keep all my serious projects on GitHub. That way if my computer explodes, I have a backup, and if I'm ever on another computer, I can just clone the repo and get back to work.
+The `git push` command sends local commits to a remote repository.
 
-Rebase vs. Merge
-I've configured Git to rebase by default on pull, rather than merge so I keep a linear history. If you want to do the same, you can add this to your global Git config:
-```git config set --global pull.rebase true```
+For example, to push your local `main` branch to the `main` branch on the `origin` remote:
 
--My Solo Workflow
-When I'm working by myself, I usually stick to a single branch, main. I mostly use Git on solo projects to keep a backup remotely and to keep a history of my changes. I only rarely use separate branches.
-Make changes to files
-git add . (or git add <files> if I only want to add specific files)
-git commit -m "a message describing the changes"
+```bash
 git push origin main
-It really is that simple for most solo work. git log, git reset, and some others are, of course, useful from time to time, but the above is the core of what I do day-to-day.
+```
 
-- My Team Workflow
-When you're working with a team, Git gets a bit more involved (and we'll cover more of this in part 2 of this course). Here's what I do:
-Update my local main branch with git pull origin main
-Checkout a new branch for the changes I want to make with git switch -c <branchname>
-Make changes to files
+Here:
+- `origin` is the remote repository.
+- `main` is the local branch being pushed.
+
+### 3.1 Push to a Different Remote Branch
+
+You can push a local branch to a remote branch with a different name.
+
+### Syntax
+
+```bash
+git push <remote> <local_branch>:<remote_branch>
+```
+
+Example:
+
+```bash
+git push origin feature:development
+```
+
+This pushes your local `feature` branch to the remote `development` branch.
+
+### 3.2 Delete a Remote Branch
+
+To delete a remote branch, use:
+
+```bash
+git push origin --delete <branch_name>
+```
+
+Example:
+
+```bash
+git push origin --delete feature
+```
+
+The older equivalent syntax is:
+
+```bash
+git push origin :feature
+```
+
+---
+
+## 4. Git Pull
+
+Fetching retrieves remote commits and references, but it does not automatically integrate those changes into your current branch.
+
+To fetch and integrate remote changes, use `git pull`.
+
+### Syntax
+
+```bash
+git pull [<remote> <branch>]
+```
+
+Example:
+
+```bash
+git pull origin main
+```
+
+This fetches changes from the remote `main` branch and integrates them into your current branch.
+
+If no remote and branch are provided, Git uses the configured upstream branch when available.
+
+**Note:** Depending on your configuration, `git pull` can integrate changes using merge or rebase.
+
+---
+
+## 5. Pull Requests
+
+Imagine a team where every developer directly pushes their changes to the `main` branch.
+
+This can quickly become difficult to manage because unreviewed changes may introduce bugs or break existing functionality.
+
+To solve this problem, developers use **Pull Requests (PRs)**.
+
+### What Is a Pull Request?
+
+A pull request is a way to propose changes from one branch into another branch.
+
+It allows team members and maintainers to:
+
+- Review proposed code changes.
+- Discuss implementation details.
+- Suggest improvements.
+- Identify bugs.
+- Approve changes before merging.
+
+Once approved, the pull request can be merged into the target branch.
+
+---
+
+## 6. Git Workflow
+
+Most everyday Git operations involve a relatively small set of commands.
+
+### 6.1 Solo Development Workflow
+
+When working independently, you may use a single branch such as `main`.
+
+A typical workflow:
+
+1. Make changes to your project files.
+2. Stage the changes.
+3. Commit the changes.
+4. Push the commits to GitHub.
+
+Commands:
+
+```bash
 git add .
-git commit -m "a message describing the changes"
-git push origin <branchname> (I push to the new branch name, not main)
-Open a pull request on GitHub to merge my changes into main
-Ask a team member to review my pull request
-Once approved, click the "Merge" button on GitHub to merge my changes into main
-Delete my feature branch, and repeat with a new branch for the next set of changes
+git commit -m "Describe the changes"
+git push origin main
+```
+
+You can use `git add <files>` instead of `git add .` when you only want to stage specific files.
+
+Keeping your projects on GitHub also provides a remote backup and makes it easier to continue working from another computer.
+
+### 6.2 Configure Rebase on Pull
+
+If you prefer maintaining a linear commit history, you can configure Git to rebase by default when pulling.
+
+```bash
+git config set --global pull.rebase true
+```
+
+This setting applies to your repositories globally unless overridden by a repository-specific configuration.
+
+### 6.3 Team Development Workflow
+
+When working with a team, using feature branches and pull requests is a common approach.
+
+Follow these steps:
+
+**Step 1: Update Your Local Main Branch**
+
+```bash
+git switch main
+git pull origin main
+```
+
+**Step 2: Create a New Feature Branch**
+
+```bash
+git switch -c <branch_name>
+```
+
+**Step 3: Make Your Changes**
+
+Modify the required project files.
+
+**Step 4: Stage Your Changes**
+
+```bash
+git add .
+```
+
+**Step 5: Commit Your Changes**
+
+```bash
+git commit -m "Describe the changes"
+```
+
+**Step 6: Push Your Feature Branch**
+
+```bash
+git push -u origin <branch_name>
+```
+
+The `-u` flag sets the upstream branch, making future pushes and pulls easier.
+
+**Step 7: Create a Pull Request**
+
+Open GitHub and create a pull request from your feature branch into `main`.
+
+**Step 8: Request a Code Review**
+
+Ask a team member to review your changes.
+
+**Step 9: Merge the Pull Request**
+
+Once approved, merge the pull request into `main`.
+
+**Step 10: Delete the Feature Branch**
+
+After merging, delete the feature branch if it is no longer required.
+
+Repeat the process for your next feature.
+
+---
 
 # Chapter 9: Gitignore
-A problem arises when we want to put files in our project's directory, but we don't want to track them with Git. A .gitignore file solves this
-If you are building a server, you probably want to ignore .env files that might hold private keys.
 
-Here's example contents of a .gitignore file, which exists at the root of a repo:
+## 1. Understanding .gitignore
 
-``` bash
-node_modules
+Sometimes a project contains files that you do not want Git to track.
+
+For example:
+- Environment files containing private keys.
+- Dependency directories.
+- Generated files.
+- Local editor configuration.
+- Temporary files.
+
+A `.gitignore` file tells Git which untracked files and directories to ignore.
+
+### 1.1 Create a .gitignore File
+
+Create a file named `.gitignore` in the root directory of your repository.
+
+Example:
+
+```bash
+touch .gitignore
+```
+
+Add the following patterns:
+
+```gitignore
+node_modules/
 .env
 ```
 
-## Nested gitignore
-our .gitignore file does not necessarily need to be at the root of your project.
+In this example:
+- `node_modules/` ignores the Node.js dependency directory.
+- `.env` ignores environment configuration files.
 
-It's fairly common to have multiple .gitignore files in different directories throughout a project. A nested .gitignore file only applies to the directory it's in and its subdirectories.
+**Important:** `.gitignore` prevents matching untracked files from being added to Git. It does not automatically stop tracking files that have already been committed.
 
-Let's say you have the following setup:
-``` bash
+---
+
+## 2. Nested .gitignore Files
+
+A `.gitignore` file does not necessarily need to be located at the root of your project.
+
+You can have multiple `.gitignore` files in different directories.
+
+A nested `.gitignore` file applies to the directory containing it and its subdirectories.
+
+Consider the following project structure:
+
+```text
 .
 ├── src/
 │   └── assets/
@@ -750,70 +1576,437 @@ Let's say you have the following setup:
 │       └── python
 └── .gitignore
 ```
-Here are the contents of src/assets/.gitignore:
-``` bash
+
+### 2.1 Nested .gitignore Contents
+
+Inside `src/assets/.gitignore`:
+
+```gitignore
 onlydevs.png
 main.py
 ```
-Here are the contents of the root .gitignore:
-```venv/bin/activate```
 
-## Patterns
-It would be rough if .gitignore files only accepted exact filepath section names. Luckily, they don't!
+Inside the root `.gitignore`:
 
-Let's go over some of the most common patterns.
+```gitignore
+venv/bin/activate
+```
 
-Wildcards
-The * character matches any number of characters except for a slash (/). For example, to ignore all .txt files, you could use the following pattern:
+The nested `.gitignore` controls matching paths within `src/assets/`, while the root `.gitignore` applies to the repository.
 
+**Note:** A pattern in a nested `.gitignore` is interpreted relative to that `.gitignore` file.
+
+---
+
+## 3. Gitignore Patterns
+
+Gitignore supports different patterns, making it possible to ignore files based on their names, extensions, and locations.
+
+### 3.1 Wildcards
+
+The `*` character matches any number of characters except a slash (`/`).
+
+For example, to ignore all `.txt` files:
+
+```gitignore
 *.txt
+```
 
-This would ignore files like /princess_diaries.txt and /contacts/your_mom.txt since they're both .txt files.
+This ignores files such as:
 
-Rooted Patterns
-Patterns starting with a / are anchored to the directory containing the .gitignore file. For example, this would ignore a main.py in the root directory, but not in any subdirectories:
+```text
+princess_diaries.txt
+contacts/your_mom.txt
+```
 
+### 3.2 Rooted Patterns
+
+Patterns starting with `/` are anchored to the directory containing the `.gitignore` file.
+
+Example:
+
+```gitignore
 /main.py
+```
 
-This ignores /main.py but not /src/main.py since /src is a subdirectory.
+This ignores:
 
-Negation
-You can negate a pattern by prefixing it with an exclamation mark (!). For example, to ignore all .txt files except for important.txt, you could use the following pattern:
+```text
+/main.py
+```
 
-``` bash
+But does not ignore:
+
+```text
+/src/main.py
+```
+
+### 3.3 Negation
+
+You can exclude a file from an ignore pattern by prefixing its name with `!`.
+
+For example:
+
+```gitignore
 *.txt
 !/important.txt
 ```
 
-This would not ignore /important.txt, but would ignore /self_affirmations/important.txt.
+This ignores all `.txt` files except the root-level `important.txt`.
 
-Comments
-You can add comments to your .gitignore file by starting a line with a #. For example:
+The following files would behave differently:
 
-``` bash
-# Ignore all .txt files
-*.txt
+```text
+important.txt                  Not ignored
+self_affirmations/important.txt Ignored
 ```
 
-Comments are especially helpful when doing something unconventional or complex, especially when collaborating.
+**Note:** Git cannot re-include a file if its parent directory is excluded by an ignore rule, unless the relevant parent directories are also re-included.
 
-Order Matters
-The order of patterns in a .gitignore file determines their effect, and patterns can override each other. For example:
+### 3.4 Comments
 
+You can add comments to `.gitignore` by starting a line with `#`.
+
+Example:
+
+```gitignore
+# Ignore all text files
+*.txt
+
+# Ignore dependency directories
+node_modules/
+```
+
+Comments are useful when working with complex ignore rules or collaborating with other developers.
+
+### 3.5 Order Matters
+
+The order of patterns can affect which rules apply.
+
+Example:
+
+```gitignore
 temp/*
 !temp/instructions.md
+```
 
-Everything in the temp/ directory would be ignored except for instructions.md. If the order were reversed, instructions.md would be ignored.
+This ignores everything inside the `temp/` directory except `instructions.md`.
 
-## What to ignore
-What to Ignore
-We've talked about how to ignore files, but the deeper question is what should you ignore? Here are some rules of thumb for coding projects:
-- Ignore things that can be generated (e.g. compiled code, minified files, etc.)
-- Ignore dependencies (e.g. node_modules, venv, packages, etc.)
-- Ignore things that are personal or specific to how you like to work (e.g. editor settings)
-- Ignore things that are sensitive or dangerous (e.g. .env files, passwords, API keys, etc.)
+---
 
-NOTE: 
-If you accidentally staged or committed advert.html, adding it to the .gitignore file won't remove it from the repository. You'll need to remove it manually (at which point it will continue to be ignored going forward):
+## 4. What Should You Ignore?
 
+Here are some general rules for deciding which files should be excluded from Git tracking:
+
+- **Generated Files:** Compiled code, build output, and minified files.
+- **Dependencies:** Directories such as `node_modules/`, `venv/`, and other package directories.
+- **Personal Settings:** Local editor configurations and personal development settings.
+- **Sensitive Information:** `.env` files, passwords, API keys, and private credentials.
+- **Temporary Files:** Logs, caches, and temporary files.
+
+### 4.1 Stop Tracking an Already Tracked File
+
+Adding a file to `.gitignore` does not remove it from Git if it is already tracked.
+
+For example, if `advert.html` has already been staged or committed, adding it to `.gitignore` will not automatically stop Git from tracking it.
+
+To remove it from Git tracking while keeping the local file, run:
+
+```bash
 git rm --cached advert.html
+```
+
+Then commit the change:
+
+```bash
+git add .gitignore
+git commit -m "Stop tracking advert.html"
+```
+
+The file will remain on your computer but will no longer be tracked by Git.
+
+---
+
+## 5. Useful Git Commands
+
+### 5.1 Amend the Last Commit
+
+```bash
+git commit --amend
+```
+
+Opens the commit message editor so you can modify the most recent commit message.
+
+You can also directly provide a new message:
+
+```bash
+git commit --amend -m "Updated commit message"
+```
+
+### 5.2 Undo the Last Commit Using Soft Reset
+
+```bash
+git reset --soft HEAD~1
+```
+
+This moves the current branch back by one commit while keeping the changes from that commit staged.
+
+### 5.3 Rebase After Resolving Conflicts
+
+During an interactive rebase or regular rebase, if a conflict occurs:
+
+1. Resolve the conflicting files.
+2. Stage the resolved files.
+3. Continue the rebase.
+
+```bash
+git add .
+git rebase --continue
+```
+
+**Important:** If you have already created an additional commit while resolving a rebase conflict, inspect your repository state before attempting a reset. The correct recovery command depends on the current rebase state.
+
+---
+
+# Chapter 10: Forking
+
+## 1. Understanding Git Fork
+
+A fork is a personal copy of another user's repository.
+
+Forking allows you to experiment with changes and contribute to open-source projects without directly modifying the original repository.
+
+For example, if you want to contribute to an open-source project, you can fork its repository into your own GitHub account.
+
+You can then make changes independently and propose them to the original project through a pull request.
+
+---
+
+## 2. Fork and Clone a Repository
+
+The typical process begins with forking a repository on GitHub.
+
+After forking, clone your fork to your local computer.
+
+### Syntax
+
+```bash
+git clone <github_link>
+```
+
+Example:
+
+```bash
+git clone https://github.com/your_username/project.git
+```
+
+This creates a local copy of your fork.
+
+---
+
+## 3. Creating a Pull Request from a Fork
+
+When contributing to someone else's repository, the following workflow is commonly used.
+
+### Step 1: Fork the Original Repository
+
+Open the original GitHub repository and click the **Fork** option.
+
+This creates a copy of the repository under your GitHub account.
+
+### Step 2: Clone Your Fork
+
+Clone your fork to your local machine:
+
+```bash
+git clone <your_fork_url>
+```
+
+Navigate into the project:
+
+```bash
+cd <repository_name>
+```
+
+### Step 3: Add the Original Repository as Upstream
+
+When you clone your fork, the default remote is usually named `origin`.
+
+You should add another remote named `upstream` that points to the original repository.
+
+```bash
+git remote add upstream <original_repository_url>
+```
+
+Now you have two remotes:
+
+| Remote | Purpose |
+|---|---|
+| `origin` | Your fork on GitHub |
+| `upstream` | Original repository |
+
+Verify the remotes:
+
+```bash
+git remote -v
+```
+
+### Step 4: Create a Feature Branch
+
+Create a new branch for your contribution:
+
+```bash
+git switch -c your_feature
+```
+
+Avoid making your changes directly on the `main` branch.
+
+### Step 5: Make Changes
+
+Modify the required files and test your implementation.
+
+### Step 6: Stage and Commit Changes
+
+```bash
+git add .
+git commit -m "Describe your changes"
+```
+
+### Step 7: Push Your Feature Branch
+
+Push the feature branch to your fork:
+
+```bash
+git push -u origin your_feature
+```
+
+### Step 8: Create a Pull Request
+
+Open your fork on GitHub and create a pull request.
+
+The pull request should have:
+
+```text
+Base repository: original_owner/repository
+Base branch:     main
+
+Head repository: your_username/repository
+Compare branch:  your_feature
+```
+
+This proposes merging your changes into the original repository.
+
+---
+
+## 4. Keeping Your Fork Updated
+
+The original repository may receive new commits while you are working on your contribution.
+
+Since you added the original repository as `upstream`, you can fetch its latest changes.
+
+```bash
+git fetch upstream
+```
+
+To update your local `main` branch with the latest upstream changes:
+
+```bash
+git switch main
+git merge upstream/main
+```
+
+Alternatively, you can use rebase:
+
+```bash
+git switch main
+git rebase upstream/main
+```
+
+After updating your local branch, push the changes to your fork:
+
+```bash
+git push origin main
+```
+
+This keeps your fork synchronized with the original repository.
+
+---
+
+## 5. Deleting a Local Feature Branch
+
+After your pull request has been merged, you generally no longer need the feature branch.
+
+First, switch to another branch:
+
+```bash
+git switch main
+```
+
+Delete your local feature branch:
+
+```bash
+git branch -d your_feature
+```
+
+If Git refuses to delete the branch because it has unmerged changes, and you are certain you no longer need those changes, you can force-delete it:
+
+```bash
+git branch -D your_feature
+```
+
+The `-D` flag is shorthand for `--delete --force`.
+
+**Important:** Force deletion can discard commits that are not merged into another branch. Make sure you no longer need them before using it.
+
+---
+
+## 6. Complete Open-Source Contribution Workflow
+
+Here is a quick overview of the complete process:
+
+1. Fork the original repository on GitHub.
+2. Clone your fork to your local machine.
+3. Add the original repository as `upstream`.
+4. Create a new feature branch.
+5. Make the required changes.
+6. Stage and commit your changes.
+7. Push the feature branch to your fork.
+8. Open a pull request against the original repository.
+9. Address review comments and make additional changes if required.
+10. Wait for approval and merge.
+11. Switch back to `main`.
+12. Delete the local feature branch.
+
+This is one of the most common workflows used when contributing to open-source projects.
+
+---
+
+# Git Commands: Quick Revision
+
+| Command | Purpose |
+|---|---|
+| `git config get <key>` | Retrieve a configuration value |
+| `git config unset <key>` | Remove a configuration value |
+| `git config unset --all <key>` | Remove all matching configuration values |
+| `git config remove-section <section>` | Remove a configuration section |
+| `git branch` | List local branches |
+| `git branch -m <old> <new>` | Rename a branch |
+| `git switch -c <branch>` | Create and switch to a branch |
+| `git switch <branch>` | Switch branches |
+| `git merge <branch>` | Merge another branch |
+| `git rebase <branch>` | Rebase current branch onto another branch |
+| `git log --graph --oneline --all` | Visualize commit history |
+| `git reset --soft HEAD~1` | Undo the last commit and keep changes staged |
+| `git reset --mixed HEAD~1` | Undo the last commit and unstage changes |
+| `git reset --hard HEAD~1` | Reset and discard local changes |
+| `git remote -v` | List remote repositories |
+| `git remote add <name> <url>` | Add a remote repository |
+| `git fetch` | Download remote updates |
+| `git pull` | Fetch and integrate remote changes |
+| `git push` | Upload local commits |
+| `git rm --cached <file>` | Stop tracking a file while keeping it locally |
+| `git clone <url>` | Clone a repository |
+| `git branch -d <branch>` | Delete a merged local branch |
+| `git branch -D <branch>` | Force-delete a local branch |
+
+**End of Git Fundamentals Notes.**
