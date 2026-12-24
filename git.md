@@ -2010,3 +2010,21 @@ This is one of the most common workflows used when contributing to open-source p
 | `git branch -D <branch>` | Force-delete a local branch |
 
 **End of Git Fundamentals Notes.**
+
+# chapter 11: HEAD
+In the Git world called HEAD. Branches are references to commits, and HEAD is a reference to the branch you're currently on.
+
+Manually check and see what HEAD is pointing to from the root of your repo:
+`cat .git/HEAD`
+
+## Reflog
+The git reflog command is kinda like git log but stands for "reference log" and specifically logs the changes to a "reference" that have happened over time.
+
+Reflog uses a different format to show the history of a branch or HEAD: one that's more concerned with the number of steps back in time.
+
+reflog	meaning
+HEAD@{0}	where HEAD is now
+HEAD@{1}	where HEAD was 1 move ago
+HEAD@{2}	where HEAD was 2 moves ago
+HEAD@{3}	where HEAD was 3 moves ago
+...	...
