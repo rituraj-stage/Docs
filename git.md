@@ -2028,3 +2028,282 @@ HEAD@{1}	where HEAD was 1 move ago
 HEAD@{2}	where HEAD was 2 moves ago
 HEAD@{3}	where HEAD was 3 moves ago
 ...	...
+
+# Chapter 12: Recover deleted commit
+
+Have you ever:
+
+Shipped a bug to production (main branch)
+Created a new branch to fix the bug (fix-bug)
+Fixed the bug and committed the changes
+Switched back to main
+Accidentally deleted the fix-bug branch
+
+So, you've deleted your branch that had a unique commit on it. All is lost!
+Or is it?
+Remember when I mentioned that git reflog keeps track of where all of your references have been?
+
+Using Git internals is exceptionally inconvenient. We had to copy/paste and use the cat-file command 3 times!
+
+I would not recommend doing it that way, but I wanted to drive home the point that you can always drop down to the plumbing commands if needed.
+
+Luckily, there is a better way. The git merge command actually takes a "commitish" as an argument:
+
+git merge <commitish>
+
+A "commitish" is something that looks like a commit (branch, tag, commit, HEAD@{1})
+
+In other words instead of:
+
+git reflog # find the commit sha at HEAD@{1}
+git cat-file -p <commit sha>
+git cat-file -p <tree sha>
+git cat-file -p <blob sha> > slander.md
+git add .
+git commit -m "B: recovery"
+
+We could have just done:
+
+git merge HEAD@{1}
+
+# Chapter 13: Merge Conflicts
+
+Working with Git is a dream when all of the developers on a project are committing changes to different lines of code. Things get a little hairy when changes to the same lines are made at the same time (e.g. one commit isn't the parent of another).
+
+## Merge Conflicts
+A merge conflict occurs when two commits modify the same line and Git can't automatically decide which change to keep and which change to discard.
+
+Consider the following commit history:
+
+    C     feature
+  /
+A - B     main
+
+The main branch has a file with these lines:
+
+package main
+
+func isNice(num int) bool {
+    return num == 69 // commit B changed this line
+}
+
+While feature has:
+
+package main
+
+func isNice(num int) bool {
+    return num == 420 // commit C changed this line
+}
+
+If we merge feature into main, Git will detect that the return line was changed in both branches independently: which creates a conflict.
+
+When a conflict happens (usually as the result of a merge or rebase) Git will prompt you to manually decide which change to keep. It's okay when the same line is modified in one commit, and then again in a later commit. The problem arises when the same line is modified in two commits that aren't in a parent-child relationship.
+
+## Merge Steps
+Someone merged his new customer data into main (commit D) while you were working on your new customer data in the add_customers branch (commit C). Because his change made it into main first it's up to you to resolve the conflict.
+
+- Switch to your add_customers branch.
+- Merge main into it `git merge something`. You should get a scary message about a conflict:
+Automatic merge failed; fix conflicts and then commit the result.
+
+- Run git status to confirm that you're in a conflict. You should see something like:
+You have unmerged paths.
+  (fix conflicts and run "git commit")
+- Resolving conflicts is a manual process. When they happen, Git marks the conflicted files and asks you to resolve the conflict by editing the files in your editor.
+
+- Open the customers/all.csv file in your editor
+
+You should see a nasty bit of text that looks like this:
+``` bash
+first_name,last_name,company,title
+<<<<<<< HEAD
+karson,yummy,intercooler,ceo
+=======
+jayson,gross,htmz,contributor
+>>>>>>> main
+```
+Your editor might even highlight the conflict markers to make it easier to see, but at the end of the day, it's just text. The top section, between the <<<<<<< HEAD and ======= lines, is our branch's version of the file. The bottom section, between the ======= and >>>>>>> main lines, is the version of the file that's on the main branch ("theirs" or as I say "Stupid Greg's").
+
+In many cases, you might want to keep one change and discard the other. That's common when you're dealing with code changes. In this case, we're dealing with content, so we want to keep both changes.
+
+Delete the conflict markers and leave both your change and Greg's change in the file. And save the file
+
+The file should look like this:
+
+first_name,last_name,company,title
+karson,yummy,intercooler,ceo
+jayson,gross,htmz,contributor
+
+After manually editing any conflicting files (sometimes it's more than one file or more than one section of a file) you need to simply add and commit the changes. This tells Git that you've resolved the conflict and it can continue with the merge.
+
+### Reseting merged commits
+
+Turns out, you were never supposed to add a customer to the all.csv file at all. Let's fix our hastiness by doing a `reset --hard`of the merge commit, this will allow us to take a different approach to resolving the conflict.
+
+we haven't borked main yet, we just need to fix our add_customers branch.
+While on the add_customers branch, reset back to the C commit.
+
+```bash 
+git reset --hard HEAD~1 
+```
+Try merging main into add_customers again.
+
+This time, resolve the conflict by keeping only the changes from main and discarding your changes. We don't want to throw out all the changes from add_customers, just the line that conflicts with main. Remember, add_customers also contains the new orgs/partners.txt file that we want to keep.
+
+After resolving conflicts, add and commit again with a message starting with E:
+
+For example: E: fine, Greg can have this one.
+
+#### Ours and Theirs
+In a merge conflict:
+
+"Ours" refers to the branch you are on (merging into)
+"Theirs" refers to the branch being merged
+
+``` bash
+# you're on the "ours" branch, the "theirs" branch is "their_branch"
+git merge their_branch
+```
+### Multi conflict
+
+So far, we've only dealt with one conflict at a time. That's small potatoes. Let's see what happens when we have multiple conflicts to resolve. Git has some built-in tools to help us out.
+
+he git checkout command can checkout the individual changes during a merge conflict using the --theirs or --ours flags.
+
+--ours keeps the version of the file from your current branch (the one you're on before merging)
+
+--theirs uses the version of the file from the branch you're merging into your current branch
+
+`git checkout --theirs path/to/file`
+
+# Chapter 14: Rebase Conflicts
+
+Rebasing feels scarier because it rewrites Git history, which means if you're not careful, you can lose work in an unrecoverable way. But as long as you understand what's going on, it will make your (and your team's) Git history cleaner and easier to understand.
+
+- Switch to the banned branch
+- Rebase it onto main. (This rewrites the Git history of the banned branch. Remember, you don't want to rewrite the history of a shared branch like main).
+`git rebase main`
+
+While you should get a conflict, you might also notice something... odd. This time, the HEAD pointer contains main's changes rather than banned's! That's because rebase checks out the source branch, in this case main, so it can then replay the changes from banned on top of it.
+
+If you had merged main instead of using rebase, HEAD would still point to banned because git doesn't switch branches under-the-hood during a merge. However, you kinda need to think in reverse with rebase... --theirs represents the banned branch which, in reality, is usually "our" changes.
+
+When rebasing it accually checkout to main and then bring our changes on top of it that the reason for this
+
+Run git branch. Notice that you're not on a branch!. You should see something like this:
+
+``` bash
+* (no branch, rebasing banned)
+  banned
+  main
+
+```
+Because you're in the middle of a rebase, you're in a special state called "detached HEAD." This is a temporary state that allows you to resolve the conflict before you continue the rebase.
+
+"Accept incoming change" is the same as git checkout --theirs, and "Accept current change" is the same as git checkout --ours.
+
+In a merge, --ours refers to your current branch, but in a rebase, --ours refers to the branch you're rebasing onto.
+
+With rebase conflicts, unlike merge conflicts, we don't commit to resolve the conflict. Instead, we --continue the rebase.
+
+Run git rebase --continue to continue the rebase.
+
+## Accidental commit
+
+You know how with merge conflicts you commit the resolution, but with rebase conflicts you --continue the resolution?
+I cannot tell you how many times I have accidentally committed the resolution of a rebase conflict...
+
+If you accidentally commit the resolution of a rebase conflict, just:
+`git reset --soft HEAD~1`
+
+The --soft flag will keep your changes, and just undo the commit. Then you can simply --continue the rebase as normal.
+
+Deleted Commit
+What happened??? Why is our I: commit just gone!?!
+
+Well, let's think about what happened during our rebase conflict resolution:
+
+We started a rebase of banned onto main, meaning we're rewriting the
+history of banned to include all the changes from main.
+
+We effectively removed all the changes from the I commit by choosing to keep the changes from main instead of banned.
+
+We continued the rebase, and Git realized that the I commit was pointless, and because we're rewriting history anyway, it just removed it.
+
+If our changes had been more complicated, say we had kept some of the changes from the I commit, and overwritten others, then Git would have kept the I commit in the history.
+
+Switch back to the main branch and delete the banned branch.
+```bash
+# switch branches
+git switch BRANCH_NAME
+
+# delete a branch
+git branch -d BRANCH_NAME
+```
+
+## Repeat Resolution Setup
+
+A common complaint about rebase is that there are times when you may have to manually resolve the same conflicts over and over again. This is especially prevalent when you have a long-running feature branch, or even more likely, multiple feature branches that are being rebased onto main.
+
+RERERE to the Rescue
+The git rerere functionality is a bit of a hidden feature. The name stands for "reuse recorded resolution" and, as the name implies, it allows you to ask Git to remember how you've resolved a hunk conflict so that the next time it sees the same conflict, Git can resolve it for you automatically.
+
+In other words, if enabled, rerere will remember how you resolved a conflict (applies to rebasing but also merging) and will automatically apply that resolution the next time it sees the same conflict. Pretty neat, right?
+
+Enable the rerere feature by running the following command within your repo:
+`git config set --local rerere.enabled true`
+
+Switch to favs and rebase it onto main. You should see something like this:
+
+wagslane@MacBook-Pro-2 megacorp % git rebase main
+Auto-merging customers/favs.md
+CONFLICT (add/add): Merge conflict in customers/favs.md
+error: could not apply ad9b194... K
+hint: Resolve all conflicts manually, mark them as resolved with
+hint: "git add/rm <conflicted_files>", then run "git rebase --continue".
+hint: You can instead skip this commit: run "git rebase --skip".
+hint: To abort and get back to the state before "git rebase", run "git rebase --abort".
+Recorded preimage for 'customers/favs.md'
+Could not apply ad9b194... K
+
+Notice how it's recording what we're doing as we resolve the conflict? This is the rerere feature in action!
+
+Accept "both" changes for the conflict, which should result in a file like this:
+``` bash
+# Favorite Customers
+
+- Jesse Pinkman, Heisenberg's Assistant
+- Walter White, Heisenberg, Chemist
+```
+Stage and continue the rebase. Leave the commit message as-is (K: ...). Note that git may automatically open a file on your editor in which you can edit the commit message, simply save and close to continue. When you're done you should see something like this:
+
+wagslane@MacBook-Pro-2 megacorp % git add .
+wagslane@MacBook-Pro-2 megacorp % git rebase --continue
+Recorded resolution for 'customers/favs.md'.
+[detached HEAD cbf38e9] K: add favorite customers
+ 1 file changed, 1 insertion(+)
+Successfully rebased and updated refs/heads/favs.
+
+Notice that Git is remembering how we resolved the conflict!
+
+Finally, switch to the favs2 branch and rebase it onto main. It should auto-resolve the conflict and print a message like this:
+
+wagslane@MacBook-Pro-2 megacorp % git rebase main
+Auto-merging customers/favs.md
+CONFLICT (add/add): Merge conflict in customers/favs.md
+error: could not apply ad9b194... K
+hint: Resolve all conflicts manually, mark them as resolved with
+hint: "git add/rm <conflicted_files>", then run "git rebase --continue".
+hint: You can instead skip this commit: run "git rebase --skip".
+hint: To abort and get back to the state before "git rebase", run "git rebase --abort".
+Resolved 'customers/favs.md' using previous resolution.
+Could not apply ad9b194... K
+
+Stage the changes and continue the rebase, leaving the commit message as-is (K: ...)
+
+If you mess up and need to repeat parts of this step, you can clear the rerere cache with this command from the root of your repo:
+
+`rm -rf .git/rr-cache`
+
+# Chapter 15: Squashing
+
