@@ -2372,3 +2372,26 @@ When you're ready to get your code into main, squash all your commits into a sin
 Push your branch to the remote repository.
 Open a pull request from the feature branch into main.
 Merge the pull request once it's approved.
+
+# Chapter 16: Stash
+
+The git stash command records the current state of your working directory and the index (staging area). It's kinda like your computer's copy/paste clipboard. It records those changes in a safe place and reverts the working directory to match the HEAD commit (the last commit on your current branch).
+
+To stash your current changes and revert the working directory to match HEAD:
+`git stash`
+
+To list your stashes:
+`git stash list`
+
+`git stash pop`
+The pop command will (by default) apply your most recent stash entry to your working directory and remove it from the stash list. It effectively undoes the git stash command. It gets you back to where you were.
+
+We can stash our work with a message
+`git stash -m "Message"`
+
+We can apply the most recent stash changes, just like pop, but it will keep the stash in the stash list.
+`git stash apply`
+
+We can remove the most recent stash from the stash list without applying it to your working directory.
+`git stash drop`
+
