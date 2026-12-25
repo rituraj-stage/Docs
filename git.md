@@ -2307,3 +2307,68 @@ If you mess up and need to repeat parts of this step, you can clear the rerere c
 
 # Chapter 15: Squashing
 
+Every dev team will have different standards and opinions on how to use Git. Some teams require all pull requests to contain a single commit, while others prefer to see a series of small, focused commits.
+
+If you join a team that prefers a single commit, you will need to know how to "squash" your commits together. To be fair, even if you don't need a single commit, squashing is useful to keep your commit history clean.
+
+What Is Squashing?
+It's exactly what it sounds like. We take all the changes from a series of commits and squash them into a single commit.
+
+## How to Squash
+Perhaps confusingly, squashing is done with the git rebase command! Here are the steps to squash the last n commits:
+
+1. Start an interactive rebase with the command `git rebase -i HEAD~n`, where n is the number of commits you want to squash.
+2. Git will open your default editor with a list of commits. Change the word pick to squash for all but the first commit.
+3. Save and close the editor.
+
+The -i flag stands for "interactive," and it allows us to edit the commit history before Git applies the changes. HEAD~n is how we reference the last n commits. HEAD points to the current commit (as long as we're in a clean state) and ~n means "n commits before HEAD."
+
+Where N is the number of commits you want to squash. Remember to change pick to squash for all but the first commit.
+
+Why Does Rebase Squash?
+Remember, rebase is all about replaying changes. When we rebase onto a specific commit (HEAD~n), we're telling Git to replay all the changes from the current branch on top of that commit. Then we use the interactive flag to "squash" those changes so that Rebase will apply them all in a single commit.
+
+How to squash your last 3 commits (J, L, and K) into a new single commit with the message J: redacted.
+
+Squashing is a destructive operation, which is why you've decided to make the change on temp_main before moving it to main.
+1.  While on temp_main, squash J-L-K into a single commit.
+2. Don't forget to change pick to squash for all but commit J.
+3. Your editor should open, so you can change the commit message. Use the commit message J: redacted and remove all other text from the message.
+
+## Overwrite
+
+Now that temp_main is in the state you want it to be (and hopefully you verified that with git log and by looking at the files) we need to do what the boss asked.
+
+Assignment
+Delete the main branch.
+
+Rename the temp_main branch to main.
+
+Ensure the temp_main branch is gone.
+
+## Force Push
+
+So we did some naughty stuff. We squashed main which means that because our remote main branch on GitHub has commits that we removed, git won't allow us to push our changes because they're totally out of sync.
+
+The git push command has a --force flag that allows us to overwrite the remote branch with our local branch. It's a very dangerous (but useful) flag that overrides the safeguards and just says "make that branch the same as this branch."
+
+git push origin main --force
+
+## Squashing Is Scary
+When you squash commits, for example:
+A - B - C - D
+
+into a single commit:
+ABCD
+
+you're removing history from the project. Sure, all the changes are still there, but the individual markers of each change are gone. Meaning we've erased all the commits we've made in the last few lessons, we can't go back to individual checkpoints anymore.
+
+## Squashing PRs
+So we did a weird thing (squash commits on main), now let's do the common thing: squash all the commits on a feature branch for a pull request. If your team prefers single-commit-pull-requests, this will likely be your workflow:
+
+Create a new branch off of main.
+Go about your work on the feature branch making commits as you go.
+When you're ready to get your code into main, squash all your commits into a single commit.
+Push your branch to the remote repository.
+Open a pull request from the feature branch into main.
+Merge the pull request once it's approved.
