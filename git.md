@@ -2395,3 +2395,179 @@ We can apply the most recent stash changes, just like pop, but it will keep the 
 We can remove the most recent stash from the stash list without applying it to your working directory.
 `git stash drop`
 
+# Chapter 17: Revert
+Where git reset is a sledgehammer, git revert is a scalpel.
+
+A revert is effectively an anti commit. It does not remove the commit (like reset), but instead creates a new commit that does the exact opposite of the commit being reverted. It undoes the change but keeps a full history of the change and its undoing.
+
+Using Revert
+To revert a commit, you need to know the commit hash of the commit you want to revert. You can find this hash using git log.
+
+`git log`
+
+Once you have the hash, you can revert the commit using git revert.
+
+`git revert <commit-hash>`
+
+# Chapter 18: Diff
+The git diff command shows you the differences between... stuff. Differences between commits, the working tree, etc.
+
+I frequently use it to look at the changes I haven't staged yet. For example:
+
+``` bash
+# show the changes between the working tree and the index (unstaged changes)
+git diff
+
+# show the differences between the previous commit and the current state, including the last commit and uncommitted changes
+git diff HEAD~1
+
+# show the change between two commits
+git diff COMMIT_HASH_1 COMMIT_HASH_2
+```
+
+## Revert vs. Reset
+- `git reset --soft`: Undo commits but keep changes staged
+- `git reset --hard`: Undo commits and discard changes
+- `git revert`: Create a new commit that undoes a previous commit
+
+### When to Reset
+If you're working on your own branch, and you're just undoing something you've already committed, say you're cleaning everything up so you can open a pull request, then git reset is probably what you want.
+
+### When to Revert
+However, if you want to undo a change that's already on a shared branch (especially if it's an older change), then git revert is the safer option. It won't rewrite any history, and therefore won't step on your coworkers' toes.
+
+# Chapter 19: Cherry Pick
+
+There comes a time in every developer's life when you want to yoink a commit from a branch, but you don't want to merge or rebase because you don't want all the commits.
+
+The git cherry-pick command solves this.
+
+``` bash
+git cherry-pick <commit-hash>
+```
+
+## How to Cherry Pick
+First, you need a clean working tree (no uncommitted changes).
+
+Identify the commit you want to cherry-pick, typically by git loging the branch it's on.
+
+Run:
+`git cherry-pick <commit-hash>`
+
+# Chapter 20: Bisect
+So we know how to fix problems in our code. We can either:
+1. Revert the commit with the bug (this is more common on large teams)
+
+2. "Fail forward" by just writing a new commit that fixes the bug (this is more common on small teams)
+
+But there's another question:
+How do we find out when a bug was introduced?
+
+That's where the git bisect command comes in. Instead of manually checking all the commits (O(n) for Big O nerds), git bisect allows us to do a binary search (O(log n) for Big O nerds) to find the commit that introduced the bug.
+
+For example, if you have 100 commits that might contain the bug, with git bisect you only need to check 7 commits to find the one that introduced the bug.
+
+There are effectively 7 steps to bisecting:
+1. Start the bisect with git bisect start
+2. Select a "good" commit with git bisect good <commitish> (a commit where you're sure the bug wasn't present)
+3. Select a bad commit via git bisect bad <commitish> (a commit where you're sure the bug was present)
+4. Git will checkout a commit between the good and bad commits for you to test to see if the bug is present
+5. Execute git bisect good or git bisect bad to say the current commit is good or bad
+6. Loop back to step 4 (until git bisect completes)
+7. Exit the bisect mode with git bisect reset
+
+`If you're interested, the git blame command can be used to see who made the change, not just when it was made.`
+
+Now imagine if testing wasn't as simple as just looking at a file... manually running automated tests can take as long as compiling a gasp enterprise Java project.
+
+From man git-bisect:
+``` bash
+   Bisect run
+       If you have a script that can tell if the current source code is good or bad, you can
+       bisect by issuing the command:
+
+           $ git bisect run my_script arguments
+
+       Note that the script (my_script in the above example) should exit with code 0 if the
+       current source code is good/old, and exit with a code between 1 and 127 (inclusive),
+       except 125, if the current source code is bad/new.
+```
+
+For science, let's see if we can redo what we just did, but automate the whole thing away.
+Create a new script in scripts/ called bisect.sh with these contents:
+``` bash
+if grep -q "SCANNING" "scripts/scan.sh"; then
+    exit 1
+else
+    exit 0
+fi
+```
+Run chmod +x scripts/bisect.sh to make it executable
+Run git bisect start
+Mark the current commit as bad with git bisect bad HEAD
+Mark the first commit on main as good with git bisect good <hash>
+Automate the rest of the bisect with git bisect run ./scripts/bisect.sh
+Did it find the same bad commit?
+Run git bisect reset to exit bisect mode
+You can delete the bisect.sh script now, no need to commit it
+
+# Chapter 21: Worktrees
+
+A worktree (or "working tree" or "working directory") is just the directory on your filesystem where the code you're tracking with Git lives. Usually, it's just the root of your Git repo (where the .git directory is). It contains:
+
+Tracked files (files that Git knows about)
+Untracked files (files that Git doesn't know about)
+Modified files (files that Git knows about that have been changed since the last commit)
+
+The Worktree Command
+Git has the git worktree command that allows us to work with worktrees. The first subcommand we'll worry about is simple:
+`git worktree list`
+
+It lists all the worktrees you created.
+
+## Tracking
+So how does your main worktree know about your linked worktree? Well, the references are stored in the .git/worktrees directory!
+
+## Delete Worktrees
+You may never need to stash again! Okay, stash is still useful for tiny stuff, but worktrees are so much better for long-lived changes.
+
+However, at some point you will need to clean up your worktrees. The simplest way is the remove subcommand:
+`git worktree remove WORKTREE_NAME`
+
+An alternative is to delete the directory manually, then prune all the worktrees (removing the references to deleted directories):
+`git worktree prune`
+
+# Chapter 22: Tags
+A tag is a name linked to a commit that doesn't move between commits, unlike a branch. Tags can be created and deleted, but not modified.
+
+To list all current tags:
+`git tag`
+
+To create a tag on the current commit:
+`git tag -a tag_name -m "tag message"`
+
+## Semver
+"Semver", or "Semantic Versioning", is a naming convention for versioning software. You've probably seen it around, it looks like this:
+
+v3.12.5  -> vMajor.Minor.Patch
+It has two primary purposes:
+
+To give us a standard convention for versioning software
+To help us understand the impact of a version change and if it's safe (how hard it will be) to upgrade to
+
+Each part is a number that starts at 0 and increments upward forever. The rules are simple:
+MAJOR increments when we make "breaking" changes (this is typically a big release, for example, Python 2 -> Python 3)
+MINOR increments when we add new features in a backward-compatible manner
+PATCH increments when we make backward-compatible bug fixes
+
+To sort them from highest to lowest, you first compare the major versions, then the minor versions, and finally the patch versions. For example, a major version of 2 is always greater than a major version of 1, regardless of the minor and patch versions.
+
+As a special case, major version 0 is typically considered to be pre-release software and thus the rules are more relaxed.
+
+## Conventional Tags
+Tags are used for all sorts of reasons, but sometimes they're used to denote releases. In that case, tags that follow semver are common.
+
+To tag:
+`git tag -a v3.10.2 -m "Fixed a lil bug"`
+
+Optionally, you can push your tags up to your remote GitHub repo with `git push origin --tags`.
