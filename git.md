@@ -1319,11 +1319,12 @@ The `git push` command sends local commits to a remote repository.
 
 For example, to push your local `main` branch to the `main` branch on the `origin` remote:
 
-```bash
+```bash id="h8v5jz"
 git push origin main
 ```
 
 Here:
+
 - `origin` is the remote repository.
 - `main` is the local branch being pushed.
 
@@ -1331,15 +1332,15 @@ Here:
 
 You can push a local branch to a remote branch with a different name.
 
-### Syntax
+**Syntax:**
 
-```bash
+```bash id="1b7x3c"
 git push <remote> <local_branch>:<remote_branch>
 ```
 
 Example:
 
-```bash
+```bash id="x9n2kv"
 git push origin feature:development
 ```
 
@@ -1349,19 +1350,19 @@ This pushes your local `feature` branch to the remote `development` branch.
 
 To delete a remote branch, use:
 
-```bash
+```bash id="f3m8qz"
 git push origin --delete <branch_name>
 ```
 
 Example:
 
-```bash
+```bash id="k5w2jd"
 git push origin --delete feature
 ```
 
 The older equivalent syntax is:
 
-```bash
+```bash id="v6p1nx"
 git push origin :feature
 ```
 
@@ -1373,15 +1374,15 @@ Fetching retrieves remote commits and references, but it does not automatically 
 
 To fetch and integrate remote changes, use `git pull`.
 
-### Syntax
+**Syntax:**
 
-```bash
+```bash id="c4y7mw"
 git pull [<remote> <branch>]
 ```
 
 Example:
 
-```bash
+```bash id="q8r3fz"
 git pull origin main
 ```
 
@@ -1434,7 +1435,7 @@ A typical workflow:
 
 Commands:
 
-```bash
+```bash id="z2c6vt"
 git add .
 git commit -m "Describe the changes"
 git push origin main
@@ -1448,7 +1449,7 @@ Keeping your projects on GitHub also provides a remote backup and makes it easie
 
 If you prefer maintaining a linear commit history, you can configure Git to rebase by default when pulling.
 
-```bash
+```bash id="m7x4qp"
 git config set --global pull.rebase true
 ```
 
@@ -1458,18 +1459,16 @@ This setting applies to your repositories globally unless overridden by a reposi
 
 When working with a team, using feature branches and pull requests is a common approach.
 
-Follow these steps:
-
 **Step 1: Update Your Local Main Branch**
 
-```bash
+```bash id="n5j8wd"
 git switch main
 git pull origin main
 ```
 
 **Step 2: Create a New Feature Branch**
 
-```bash
+```bash id="p3v6yk"
 git switch -c <branch_name>
 ```
 
@@ -1479,19 +1478,19 @@ Modify the required project files.
 
 **Step 4: Stage Your Changes**
 
-```bash
+```bash id="w8q2fz"
 git add .
 ```
 
 **Step 5: Commit Your Changes**
 
-```bash
+```bash id="a4m9rx"
 git commit -m "Describe the changes"
 ```
 
 **Step 6: Push Your Feature Branch**
 
-```bash
+```bash id="j6t3kp"
 git push -u origin <branch_name>
 ```
 
@@ -1514,8 +1513,6 @@ Once approved, merge the pull request into `main`.
 After merging, delete the feature branch if it is no longer required.
 
 Repeat the process for your next feature.
-
----
 
 # Chapter 9: Gitignore
 
