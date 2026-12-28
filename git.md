@@ -992,6 +992,7 @@ Rebasing changes commit history and creates new commit hashes. This can cause sy
 
 Rebasing your own feature branch is generally safe, provided you understand the effects of rewriting history.
 
+
 # Chapter 6: Git Reset
 
 ## 1. Understanding Git Reset
@@ -1031,6 +1032,7 @@ The changes from the undone commit remain staged.
 ### When to Use Soft Reset
 
 Use `--soft` when:
+
 - You want to undo your last commit.
 - You want to keep the changes.
 - You want to make additional modifications before committing again.
@@ -1056,6 +1058,7 @@ git reset --mixed HEAD~1
 ```
 
 After this operation:
+
 - The previous commit is undone.
 - Changes are removed from the staging area.
 - The actual file modifications remain in your working directory.
@@ -1081,6 +1084,7 @@ git reset --hard HEAD~1
 ```
 
 After this operation:
+
 - The current branch points to the specified commit.
 - Staged changes are discarded.
 - Uncommitted working directory changes are discarded.
@@ -1147,6 +1151,7 @@ This means developers can maintain their own local repositories while sharing ch
 A **remote** is a reference to another Git repository, usually hosted on a remote server.
 
 For example:
+
 - Your local repository exists on your computer.
 - A remote repository may exist on GitHub.
 - Other developers can maintain their own local copies.
@@ -1176,6 +1181,7 @@ git remote add origin https://github.com/username/webflyx.git
 ```
 
 Here:
+
 - `origin` is the remote name.
 - The URL points to the remote repository.
 
@@ -1272,8 +1278,6 @@ git merge origin/primeagen
 This merges the commits from `origin/primeagen` into your local `main` branch.
 
 **Note:** Make sure you are on the intended target branch before running the merge command.
-
----
 
 # Chapter 8: GitHub and Collaboration
 
