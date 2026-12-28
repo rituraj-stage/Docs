@@ -3907,120 +3907,700 @@ Use cherry-pick when you need only selected commits rather than the complete his
 
 **Important:** Cherry-picking creates new commits with new hashes. Avoid repeatedly cherry-picking the same changes across branches without understanding the resulting history, as this can make future merges more complicated.
 
-# Chapter 20: Bisect
-So we know how to fix problems in our code. We can either:
-1. Revert the commit with the bug (this is more common on large teams)
 
-2. "Fail forward" by just writing a new commit that fixes the bug (this is more common on small teams)
+# Chapter 20: Git Bisect
 
-But there's another question:
-How do we find out when a bug was introduced?
+## 1. Understanding Git Bisect
 
-That's where the git bisect command comes in. Instead of manually checking all the commits (O(n) for Big O nerds), git bisect allows us to do a binary search (O(log n) for Big O nerds) to find the commit that introduced the bug.
+We know how to fix problems in our code. We can either:
 
-For example, if you have 100 commits that might contain the bug, with git bisect you only need to check 7 commits to find the one that introduced the bug.
+1. **Revert the commit:** Create a new commit that reverses the changes introduced by the buggy commit. This is common in larger teams.
+2. **Fail forward:** Write a new commit that fixes the bug. This is common in smaller teams and during regular development.
 
-There are effectively 7 steps to bisecting:
-1. Start the bisect with git bisect start
-2. Select a "good" commit with git bisect good <commitish> (a commit where you're sure the bug wasn't present)
-3. Select a bad commit via git bisect bad <commitish> (a commit where you're sure the bug was present)
-4. Git will checkout a commit between the good and bad commits for you to test to see if the bug is present
-5. Execute git bisect good or git bisect bad to say the current commit is good or bad
-6. Loop back to step 4 (until git bisect completes)
-7. Exit the bisect mode with git bisect reset
+But how do we find out which commit introduced the bug?
 
-`If you're interested, the git blame command can be used to see who made the change, not just when it was made.`
+That's where `git bisect` comes in.
 
-Now imagine if testing wasn't as simple as just looking at a file... manually running automated tests can take as long as compiling a gasp enterprise Java project.
+Instead of manually checking every commit, Git uses a **binary search algorithm** to identify the commit that introduced the bug.
 
-From man git-bisect:
-``` bash
-   Bisect run
-       If you have a script that can tell if the current source code is good or bad, you can
-       bisect by issuing the command:
+- Linear search: O(n)
+- Binary search: O(log n)
 
-           $ git bisect run my_script arguments
+For example, if there are 100 commits between a known good state and a known bad state, binary search can identify the problematic commit in approximately 7 tests.
 
-       Note that the script (my_script in the above example) should exit with code 0 if the
-       current source code is good/old, and exit with a code between 1 and 127 (inclusive),
-       except 125, if the current source code is bad/new.
+## 2. Manual Git Bisect
+
+There are seven basic steps:
+
+**Step 1: Start the bisect process**
+
+```bash
+git bisect start
 ```
 
-For science, let's see if we can redo what we just did, but automate the whole thing away.
-Create a new script in scripts/ called bisect.sh with these contents:
-``` bash
+**Step 2: Mark a known good commit**
+
+A good commit is one where you're certain the bug was not present.
+
+```bash
+git bisect good <commitish>
+```
+
+**Step 3: Mark a known bad commit**
+
+A bad commit is one where you're certain the bug is present.
+
+```bash
+git bisect bad <commitish>
+```
+
+For example, to mark the current commit as bad:
+
+```bash
+git bisect bad HEAD
+```
+
+**Step 4: Test the commit selected by Git**
+
+Git checks out a commit somewhere between the good and bad commits.
+
+Run your application or tests to determine whether the bug exists.
+
+**Step 5: Report the result**
+
+If the bug is absent:
+
+```bash
+git bisect good
+```
+
+If the bug is present:
+
+```bash
+git bisect bad
+```
+
+**Step 6: Repeat the process**
+
+Git selects another commit based on your previous result.
+
+Continue testing and marking commits as good or bad until Git identifies the first bad commit.
+
+**Step 7: Exit bisect mode**
+
+```bash
+git bisect reset
+```
+
+This returns your repository to the branch and commit you were on before starting the bisect session.
+
+> **Note:** You can use `git blame <file>` to inspect who last modified particular lines of a file and which commit introduced those changes.
+
+## 3. Automating Git Bisect
+
+Manually testing every selected commit can be time-consuming, especially when running automated tests or compiling large applications.
+
+Git provides `git bisect run` to automate the process.
+
+From the Git documentation:
+
+```bash
+git bisect run <script> [arguments]
+```
+
+The script must return specific exit codes:
+
+| Exit Code | Meaning |
+|---|---|
+| `0` | Current commit is good |
+| `1–124` | Current commit is bad |
+| `125` | Current commit cannot be tested; skip it |
+| `126–127` | Reserved for command execution errors |
+
+Other non-zero exit codes outside the documented range may also cause Git to stop the bisect process.
+
+## 4. Practical Example: Automated Bisect
+
+Let's automate the previous example.
+
+**Step 1: Create a script**
+
+Create a file named `bisect.sh` inside the `scripts/` directory.
+
+```bash
+#!/bin/bash
+
 if grep -q "SCANNING" "scripts/scan.sh"; then
     exit 1
 else
     exit 0
 fi
 ```
-Run chmod +x scripts/bisect.sh to make it executable
-Run git bisect start
-Mark the current commit as bad with git bisect bad HEAD
-Mark the first commit on main as good with git bisect good <hash>
-Automate the rest of the bisect with git bisect run ./scripts/bisect.sh
-Did it find the same bad commit?
-Run git bisect reset to exit bisect mode
-You can delete the bisect.sh script now, no need to commit it
 
-# Chapter 21: Worktrees
+The script checks whether the word `SCANNING` exists in `scripts/scan.sh`.
 
-A worktree (or "working tree" or "working directory") is just the directory on your filesystem where the code you're tracking with Git lives. Usually, it's just the root of your Git repo (where the .git directory is). It contains:
+- If found, it exits with `1` (bad).
+- If not found, it exits with `0` (good).
 
-Tracked files (files that Git knows about)
-Untracked files (files that Git doesn't know about)
-Modified files (files that Git knows about that have been changed since the last commit)
+**Step 2: Make the script executable**
 
-The Worktree Command
-Git has the git worktree command that allows us to work with worktrees. The first subcommand we'll worry about is simple:
-`git worktree list`
+```bash
+chmod +x scripts/bisect.sh
+```
 
-It lists all the worktrees you created.
+**Step 3: Start the bisect process**
 
-## Tracking
-So how does your main worktree know about your linked worktree? Well, the references are stored in the .git/worktrees directory!
+```bash
+git bisect start
+```
 
-## Delete Worktrees
-You may never need to stash again! Okay, stash is still useful for tiny stuff, but worktrees are so much better for long-lived changes.
+**Step 4: Mark the current commit as bad**
 
-However, at some point you will need to clean up your worktrees. The simplest way is the remove subcommand:
-`git worktree remove WORKTREE_NAME`
+```bash
+git bisect bad HEAD
+```
 
-An alternative is to delete the directory manually, then prune all the worktrees (removing the references to deleted directories):
-`git worktree prune`
+**Step 5: Mark the first commit on main as good**
 
-# Chapter 22: Tags
-A tag is a name linked to a commit that doesn't move between commits, unlike a branch. Tags can be created and deleted, but not modified.
+Replace `<hash>` with the hash of the first known-good commit.
 
-To list all current tags:
-`git tag`
+```bash
+git bisect good <hash>
+```
 
-To create a tag on the current commit:
-`git tag -a tag_name -m "tag message"`
+**Step 6: Run automated bisect**
 
-## Semver
-"Semver", or "Semantic Versioning", is a naming convention for versioning software. You've probably seen it around, it looks like this:
+```bash
+git bisect run ./scripts/bisect.sh
+```
 
-v3.12.5  -> vMajor.Minor.Patch
-It has two primary purposes:
+Git automatically checks out commits, executes the script, and uses its exit code to determine whether each commit is good or bad.
 
-To give us a standard convention for versioning software
-To help us understand the impact of a version change and if it's safe (how hard it will be) to upgrade to
+It continues until it identifies the commit that introduced the bug.
 
-Each part is a number that starts at 0 and increments upward forever. The rules are simple:
-MAJOR increments when we make "breaking" changes (this is typically a big release, for example, Python 2 -> Python 3)
-MINOR increments when we add new features in a backward-compatible manner
-PATCH increments when we make backward-compatible bug fixes
+**Step 7: Exit bisect mode**
 
-To sort them from highest to lowest, you first compare the major versions, then the minor versions, and finally the patch versions. For example, a major version of 2 is always greater than a major version of 1, regardless of the minor and patch versions.
+```bash
+git bisect reset
+```
 
-As a special case, major version 0 is typically considered to be pre-release software and thus the rules are more relaxed.
+You can now delete `scripts/bisect.sh`. There is no need to commit this temporary script.
 
-## Conventional Tags
-Tags are used for all sorts of reasons, but sometimes they're used to denote releases. In that case, tags that follow semver are common.
+## 5. Useful Bisect Commands
 
-To tag:
-`git tag -a v3.10.2 -m "Fixed a lil bug"`
+```bash
+# Start bisect
+git bisect start
 
-Optionally, you can push your tags up to your remote GitHub repo with `git push origin --tags`.
+# Mark a commit as good
+git bisect good <commitish>
+
+# Mark a commit as bad
+git bisect bad <commitish>
+
+# Skip a commit that cannot be tested
+git bisect skip
+
+# Automate the bisect process
+git bisect run ./scripts/bisect.sh
+
+# View bisect progress
+git bisect log
+
+# Exit bisect mode
+git bisect reset
+```
+
+**Important:** Always choose reliable good and bad commits. If a commit cannot be tested because of missing dependencies or build failures, use `git bisect skip` or return exit code `125` from your automated script.
+
+---
+
+# Chapter 21: Git Worktrees
+
+## 1. Understanding Worktrees
+
+A worktree is a working directory associated with a Git repository.
+
+It contains:
+
+- **Tracked files:** Files that Git already knows about.
+- **Untracked files:** Files that Git does not track yet.
+- **Modified files:** Tracked files that have been changed since the last commit.
+
+Normally, we work with one working directory for a repository.
+
+However, Git allows us to create multiple working directories associated with the same repository. These are called **linked worktrees**.
+
+This is useful when you need to work on multiple branches simultaneously without repeatedly switching branches or stashing changes.
+
+### Example
+
+Imagine you're working on a feature branch and suddenly need to fix a production bug.
+
+Without worktrees, you might need to:
+
+1. Stash your current changes.
+2. Switch to the main branch.
+3. Create a hotfix branch.
+4. Fix and commit the bug.
+5. Switch back to your feature branch.
+6. Restore your stashed changes.
+
+With worktrees, you can keep both branches checked out in separate directories.
+
+## 2. Creating a Worktree
+
+Use the following command:
+
+```bash
+git worktree add <path> <branch>
+```
+
+For example:
+
+```bash
+git worktree add ../hotfix main
+```
+
+This creates a new working directory named `hotfix` next to the current repository and checks out the `main` branch there.
+
+To create a new branch and worktree together:
+
+```bash
+git worktree add -b <new-branch> <path> <start-point>
+```
+
+Example:
+
+```bash
+git worktree add -b hotfix/login ../hotfix main
+```
+
+This creates a new branch named `hotfix/login`, starting from `main`, and checks it out in the `../hotfix` directory.
+
+**Note:** A branch can normally be checked out in only one worktree at a time. If the branch is already checked out elsewhere, Git will prevent you from checking it out again.
+
+## 3. Listing Worktrees
+
+Git provides the `git worktree` command to manage worktrees.
+
+To list all worktrees associated with the repository:
+
+```bash
+git worktree list
+```
+
+Example output:
+
+```text
+/path/to/project        abc1234 [main]
+/path/to/hotfix         def5678 [hotfix/login]
+```
+
+This shows the directory, current commit, and checked-out branch for each worktree.
+
+## 4. How Git Tracks Worktrees
+
+So, how does the main worktree know about its linked worktrees?
+
+Git stores metadata about linked worktrees inside:
+
+```text
+.git/worktrees/
+```
+
+Each linked worktree has its own administrative information, while sharing the repository's underlying Git object database.
+
+This allows multiple working directories to use the same repository history without maintaining separate clones.
+
+## 5. Removing Worktrees
+
+Once you're finished working in a linked worktree, you can remove it.
+
+```bash
+git worktree remove <path>
+```
+
+Example:
+
+```bash
+git worktree remove ../hotfix
+```
+
+This removes the linked worktree directory and its associated metadata.
+
+If the worktree contains uncommitted changes, Git generally refuses to remove it unless you explicitly force removal.
+
+```bash
+git worktree remove --force ../hotfix
+```
+
+**Warning:** Force removal can discard uncommitted work. Make sure you no longer need those changes.
+
+## 6. Pruning Worktrees
+
+Sometimes, you may manually delete a worktree directory instead of using `git worktree remove`.
+
+In that case, Git may still have references to the deleted directory.
+
+To clean up stale worktree references:
+
+```bash
+git worktree prune
+```
+
+You can also inspect which references would be removed without actually deleting them:
+
+```bash
+git worktree prune --dry-run
+```
+
+## 7. Useful Worktree Commands
+
+```bash
+# List all worktrees
+git worktree list
+
+# Create a worktree for an existing branch
+git worktree add <path> <branch>
+
+# Create a new branch and worktree
+git worktree add -b <branch> <path> <start-point>
+
+# Remove a worktree
+git worktree remove <path>
+
+# Force-remove a worktree
+git worktree remove --force <path>
+
+# Clean up stale worktree references
+git worktree prune
+
+# Preview stale references before pruning
+git worktree prune --dry-run
+```
+
+**When to use worktrees:**
+
+- Working on multiple features simultaneously.
+- Handling urgent production hotfixes.
+- Comparing different branches side by side.
+- Running tests on one branch while developing on another.
+- Avoiding unnecessary branch switching and stashing.
+
+---
+
+# Chapter 22: Git Tags
+
+## 1. Understanding Git Tags
+
+A tag is a reference to a specific commit.
+
+Unlike a branch, which moves forward as new commits are added, a tag normally remains attached to the commit where it was created.
+
+Tags are commonly used to mark important points in a repository's history, especially software releases.
+
+For example:
+
+```text
+v1.0.0
+v1.1.0
+v1.2.0
+v2.0.0
+```
+
+Tags can be created and deleted, but they are not normally moved to different commits.
+
+## 2. Listing Tags
+
+To list all tags in the repository:
+
+```bash
+git tag
+```
+
+To search for tags matching a pattern:
+
+```bash
+git tag -l "v1.*"
+```
+
+## 3. Creating Tags
+
+Git supports two main types of tags:
+
+### Lightweight Tags
+
+A lightweight tag is simply a reference to a commit. It does not store additional tag metadata.
+
+```bash
+git tag <tag-name>
+```
+
+Example:
+
+```bash
+git tag v1.0.0
+```
+
+This creates a tag on the current commit.
+
+You can also tag a specific commit:
+
+```bash
+git tag v1.0.0 <commit-hash>
+```
+
+### Annotated Tags
+
+An annotated tag stores additional metadata, including:
+
+- Tagger name and email.
+- Tag creation date.
+- Tag message.
+- Tag object information.
+
+Annotated tags are generally preferred for release versions.
+
+```bash
+git tag -a <tag-name> -m "<tag-message>"
+```
+
+Example:
+
+```bash
+git tag -a v1.0.0 -m "First stable release"
+```
+
+To create an annotated tag on a specific commit:
+
+```bash
+git tag -a v1.0.0 <commit-hash> -m "First stable release"
+```
+
+## 4. Viewing Tag Information
+
+To inspect a tag:
+
+```bash
+git show <tag-name>
+```
+
+Example:
+
+```bash
+git show v1.0.0
+```
+
+This displays the tag information and the commit it points to.
+
+## 5. Deleting Tags
+
+To delete a local tag:
+
+```bash
+git tag -d <tag-name>
+```
+
+Example:
+
+```bash
+git tag -d v1.0.0
+```
+
+To delete a tag from a remote repository:
+
+```bash
+git push origin --delete <tag-name>
+```
+
+Example:
+
+```bash
+git push origin --delete v1.0.0
+```
+
+Deleting a local tag does not automatically delete the remote tag, and vice versa.
+
+## 6. Pushing Tags to Remote
+
+Unlike commits and branches, tags are not automatically pushed when you run a regular `git push`.
+
+To push a specific tag:
+
+```bash
+git push origin <tag-name>
+```
+
+Example:
+
+```bash
+git push origin v1.0.0
+```
+
+To push all local tags:
+
+```bash
+git push origin --tags
+```
+
+**Production tip:** Prefer pushing specific release tags rather than pushing every local tag. This helps avoid publishing temporary or unintended tags.
+
+## 7. Semantic Versioning (SemVer)
+
+Semantic Versioning, commonly called **SemVer**, is a versioning convention used by software projects.
+
+A standard version follows this format:
+
+```text
+MAJOR.MINOR.PATCH
+```
+
+For example:
+
+```text
+v3.12.5
+```
+
+Each part has a specific meaning.
+
+### MAJOR
+
+Increment the major version when introducing backward-incompatible changes.
+
+Example:
+
+```text
+v1.0.0 -> v2.0.0
+```
+
+A major release may require existing users to change how they use the software.
+
+### MINOR
+
+Increment the minor version when adding new functionality in a backward-compatible manner.
+
+Example:
+
+```text
+v1.2.0 -> v1.3.0
+```
+
+Existing functionality should continue working.
+
+### PATCH
+
+Increment the patch version when making backward-compatible bug fixes.
+
+Example:
+
+```text
+v1.2.3 -> v1.2.4
+```
+
+### Version Comparison
+
+To compare two versions, check the numbers from left to right:
+
+1. Compare MAJOR versions.
+2. If they are equal, compare MINOR versions.
+3. If those are equal, compare PATCH versions.
+
+For example:
+
+```text
+v2.0.0 > v1.99.99
+v1.3.0 > v1.2.9
+v1.2.5 > v1.2.4
+```
+
+A major version of `2` is greater than a major version of `1`, regardless of the minor and patch numbers.
+
+### Special Case: Version 0
+
+Versions beginning with `0` are generally used during initial development.
+
+For example:
+
+```text
+v0.1.0
+v0.5.0
+v0.9.0
+```
+
+During this stage, the software may change frequently, and backward compatibility is not guaranteed.
+
+## 8. Conventional Release Tags
+
+Tags are commonly used to identify software releases.
+
+A typical release workflow might look like this:
+
+```bash
+# Create an annotated release tag
+git tag -a v1.0.0 -m "Initial stable release"
+
+# Push the release tag to GitHub
+git push origin v1.0.0
+```
+
+For a later bug-fix release:
+
+```bash
+git tag -a v1.0.1 -m "Fixed authentication bug"
+
+git push origin v1.0.1
+```
+
+For a new backward-compatible feature:
+
+```bash
+git tag -a v1.1.0 -m "Added user profile feature"
+
+git push origin v1.1.0
+```
+
+For a breaking change:
+
+```bash
+git tag -a v2.0.0 -m "Major API update"
+
+git push origin v2.0.0
+```
+
+## 9. Useful Tag Commands
+
+```bash
+# List all tags
+git tag
+
+# List tags matching a pattern
+git tag -l "v1.*"
+
+# Create a lightweight tag
+git tag v1.0.0
+
+# Create an annotated tag
+git tag -a v1.0.0 -m "First stable release"
+
+# Tag a specific commit
+git tag -a v1.0.0 <commit-hash> -m "First stable release"
+
+# Show tag information
+git show v1.0.0
+
+# Delete a local tag
+git tag -d v1.0.0
+
+# Push a specific tag
+git push origin v1.0.0
+
+# Push all local tags
+git push origin --tags
+
+# Delete a remote tag
+git push origin --delete v1.0.0
+
+# Fetch tags from a remote
+git fetch origin --tags
+```
