@@ -1793,13 +1793,13 @@ After forking, clone your fork to your local computer.
 
 ### Syntax
 
-```bash
+```bash id="f1j7kx"
 git clone <github_link>
 ```
 
 Example:
 
-```bash
+```bash id="p5w3qn"
 git clone https://github.com/your_username/project.git
 ```
 
@@ -1821,13 +1821,13 @@ This creates a copy of the repository under your GitHub account.
 
 Clone your fork to your local machine:
 
-```bash
+```bash id="x6q9mr"
 git clone <your_fork_url>
 ```
 
 Navigate into the project:
 
-```bash
+```bash id="k4t2vz"
 cd <repository_name>
 ```
 
@@ -1837,7 +1837,7 @@ When you clone your fork, the default remote is usually named `origin`.
 
 You should add another remote named `upstream` that points to the original repository.
 
-```bash
+```bash id="m8y3jw"
 git remote add upstream <original_repository_url>
 ```
 
@@ -1850,7 +1850,7 @@ Now you have two remotes:
 
 Verify the remotes:
 
-```bash
+```bash id="q2n5hc"
 git remote -v
 ```
 
@@ -1858,7 +1858,7 @@ git remote -v
 
 Create a new branch for your contribution:
 
-```bash
+```bash id="v7p4zx"
 git switch -c your_feature
 ```
 
@@ -1870,7 +1870,7 @@ Modify the required files and test your implementation.
 
 ### Step 6: Stage and Commit Changes
 
-```bash
+```bash id="b9w2fk"
 git add .
 git commit -m "Describe your changes"
 ```
@@ -1879,7 +1879,7 @@ git commit -m "Describe your changes"
 
 Push the feature branch to your fork:
 
-```bash
+```bash id="j3r6ym"
 git push -u origin your_feature
 ```
 
@@ -1889,7 +1889,7 @@ Open your fork on GitHub and create a pull request.
 
 The pull request should have:
 
-```text
+```text id="c5z8nw"
 Base repository: original_owner/repository
 Base branch:     main
 
@@ -1907,27 +1907,27 @@ The original repository may receive new commits while you are working on your co
 
 Since you added the original repository as `upstream`, you can fetch its latest changes.
 
-```bash
+```bash id="h7k2qp"
 git fetch upstream
 ```
 
 To update your local `main` branch with the latest upstream changes:
 
-```bash
+```bash id="n4v9sx"
 git switch main
 git merge upstream/main
 ```
 
 Alternatively, you can use rebase:
 
-```bash
+```bash id="w6m3yr"
 git switch main
 git rebase upstream/main
 ```
 
 After updating your local branch, push the changes to your fork:
 
-```bash
+```bash id="a8t5jc"
 git push origin main
 ```
 
@@ -1941,19 +1941,19 @@ After your pull request has been merged, you generally no longer need the featur
 
 First, switch to another branch:
 
-```bash
+```bash id="z2p7mv"
 git switch main
 ```
 
 Delete your local feature branch:
 
-```bash
+```bash id="r5k9wd"
 git branch -d your_feature
 ```
 
 If Git refuses to delete the branch because it has unmerged changes, and you are certain you no longer need those changes, you can force-delete it:
 
-```bash
+```bash id="t3x6qn"
 git branch -D your_feature
 ```
 
@@ -2012,7 +2012,7 @@ This is one of the most common workflows used when contributing to open-source p
 | `git branch -d <branch>` | Delete a merged local branch |
 | `git branch -D <branch>` | Force-delete a local branch |
 
-**End of Git Fundamentals Notes.**
+---
 
 # chapter 11: HEAD
 In the Git world called HEAD. Branches are references to commits, and HEAD is a reference to the branch you're currently on.
