@@ -571,6 +571,7 @@ Most of the time, you will use:
 
 ---
 
+
 # Chapter 4: Branching
 
 ## 1. Understanding Git Branches
@@ -585,7 +586,7 @@ The commit currently pointed to by a branch is called the **tip of the branch**.
 
 Imagine you are working on a web application and want to experiment with a new color scheme.
 
-Instead of making changes directly to the `master` branch, you can create a separate branch named `color_scheme`.
+Instead of making changes directly on the `master` branch, you can create a separate branch named `color_scheme`.
 
 You can then:
 
@@ -598,7 +599,7 @@ This allows developers to work on multiple features independently.
 
 ---
 
-## 2. List Branches
+## 2. Listing Branches
 
 To see all local branches in your repository, run:
 
@@ -741,6 +742,7 @@ git log --oneline
 ```
 
 This displays:
+
 - Abbreviated commit hash.
 - Commit message.
 
@@ -767,8 +769,6 @@ cat .git/refs/heads/main
 ```
 
 The output will contain the commit hash associated with that branch.
-
----
 
 # Chapter 5: Merging and Rebasing
 
