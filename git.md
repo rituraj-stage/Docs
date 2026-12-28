@@ -2825,107 +2825,726 @@ rm -rf .git/rr-cache
 
 # Chapter 15: Squashing
 
-Every dev team will have different standards and opinions on how to use Git. Some teams require all pull requests to contain a single commit, while others prefer to see a series of small, focused commits.
+## 1. Understanding Squashing
 
-If you join a team that prefers a single commit, you will need to know how to "squash" your commits together. To be fair, even if you don't need a single commit, squashing is useful to keep your commit history clean.
+Every development team has different standards and preferences for managing Git history.
 
-What Is Squashing?
-It's exactly what it sounds like. We take all the changes from a series of commits and squash them into a single commit.
+Some teams require every pull request (PR) to contain a single commit, while others prefer multiple small, focused commits.
 
-## How to Squash
-Perhaps confusingly, squashing is done with the git rebase command! Here are the steps to squash the last n commits:
+If you join a team that prefers a single commit per pull request, you should understand how to **squash commits**.
 
-1. Start an interactive rebase with the command `git rebase -i HEAD~n`, where n is the number of commits you want to squash.
-2. Git will open your default editor with a list of commits. Change the word pick to squash for all but the first commit.
-3. Save and close the editor.
+Even when a team does not require a single commit, squashing can help maintain a clean and readable commit history.
 
-The -i flag stands for "interactive," and it allows us to edit the commit history before Git applies the changes. HEAD~n is how we reference the last n commits. HEAD points to the current commit (as long as we're in a clean state) and ~n means "n commits before HEAD."
+**Squashing** means combining the changes from multiple commits into a single commit.
 
-Where N is the number of commits you want to squash. Remember to change pick to squash for all but the first commit.
+For example, consider the following history:
 
-Why Does Rebase Squash?
-Remember, rebase is all about replaying changes. When we rebase onto a specific commit (HEAD~n), we're telling Git to replay all the changes from the current branch on top of that commit. Then we use the interactive flag to "squash" those changes so that Rebase will apply them all in a single commit.
+```text
+A -- B -- C -- D
+```
 
-How to squash your last 3 commits (J, L, and K) into a new single commit with the message J: redacted.
+After squashing commits B, C, and D, the history becomes:
 
-Squashing is a destructive operation, which is why you've decided to make the change on temp_main before moving it to main.
-1.  While on temp_main, squash J-L-K into a single commit.
-2. Don't forget to change pick to squash for all but commit J.
-3. Your editor should open, so you can change the commit message. Use the commit message J: redacted and remove all other text from the message.
+```text
+A -- BCD
+```
 
-## Overwrite
+The individual commits are replaced by one commit containing their combined changes.
 
-Now that temp_main is in the state you want it to be (and hopefully you verified that with git log and by looking at the files) we need to do what the boss asked.
+---
 
-Assignment
-Delete the main branch.
+## 2. How to Squash Commits
 
-Rename the temp_main branch to main.
+Squashing is commonly performed using Git's interactive rebase command.
 
-Ensure the temp_main branch is gone.
+To squash the last `n` commits, follow these steps.
 
-## Force Push
+### Step 1: Start an Interactive Rebase
 
-So we did some naughty stuff. We squashed main which means that because our remote main branch on GitHub has commits that we removed, git won't allow us to push our changes because they're totally out of sync.
+```bash
+git rebase -i HEAD~n
+```
 
-The git push command has a --force flag that allows us to overwrite the remote branch with our local branch. It's a very dangerous (but useful) flag that overrides the safeguards and just says "make that branch the same as this branch."
+Replace `n` with the number of commits you want to squash.
 
+For example, to squash the last three commits:
+
+```bash
+git rebase -i HEAD~3
+```
+
+### Step 2: Understand the Interactive Rebase Editor
+
+Git opens your default text editor with a list of commits.
+
+You will see something similar to:
+
+```text
+pick a1b2c3d Commit J
+pick e4f5g6h Commit L
+pick i7j8k9l Commit K
+```
+
+Change `pick` to `squash` for every commit except the first one:
+
+```text
+pick a1b2c3d Commit J
+squash e4f5g6h Commit L
+squash i7j8k9l Commit K
+```
+
+- `pick`: Keep the commit as it is.
+- `squash`: Combine the commit with the previous commit and allow its commit message to be combined.
+
+### Step 3: Save and Close the Editor
+
+After saving and closing the editor, Git combines the selected commits.
+
+It will open another editor where you can edit the final commit message.
+
+Save and close the editor to complete the squash operation.
+
+**Important:** The first commit must remain `pick`. The following commits should use `squash` or `s` to combine them into the first commit.
+
+---
+
+## 3. Understanding HEAD~n
+
+The `-i` flag stands for **interactive**. It allows you to modify commit history before Git applies the changes.
+
+`HEAD~n` is used to reference an ancestor of the current commit.
+
+- `HEAD`: The current commit.
+- `HEAD~1`: The parent of the current commit.
+- `HEAD~2`: Two commits before the current commit.
+- `HEAD~3`: Three commits before the current commit.
+
+For example:
+
+```bash
+git rebase -i HEAD~3
+```
+
+This opens an interactive rebase for the last three commits.
+
+---
+
+## 4. Why Does Rebase Squash?
+
+Remember, rebase works by replaying commits on top of another commit.
+
+During an interactive rebase, we can change how those commits are applied.
+
+By changing `pick` to `squash`, we tell Git to combine the changes and commit messages of multiple commits into one commit.
+
+The result is a rewritten commit history containing a single commit instead of several individual commits.
+
+---
+
+## 5. Squashing the Last Three Commits
+
+Suppose your branch contains the following commits:
+
+```text
+A -- B -- J -- L -- K
+```
+
+You need to squash commits J, L, and K into one new commit with the message:
+
+```text
+J: redacted
+```
+
+Squashing rewrites history, so you decide to perform this operation on a temporary branch called `temp_main` before replacing `main`.
+
+### Step 1: Switch to temp_main
+
+```bash
+git switch temp_main
+```
+
+### Step 2: Start Interactive Rebase
+
+```bash
+git rebase -i HEAD~3
+```
+
+### Step 3: Update the Commit Instructions
+
+Change the editor contents to:
+
+```text
+pick <J-commit-hash> J: original message
+squash <L-commit-hash> L: original message
+squash <K-commit-hash> K: original message
+```
+
+Save and close the editor.
+
+### Step 4: Update the Final Commit Message
+
+Git opens another editor containing the combined commit messages.
+
+Remove the existing messages and use only:
+
+```text
+J: redacted
+```
+
+Save and close the editor.
+
+### Step 5: Verify the Result
+
+Check the commit history:
+
+```bash
+git log --oneline
+```
+
+Also inspect the changed files to make sure the expected changes are present.
+
+Your history should now contain a single commit representing the combined changes from J, L, and K.
+
+---
+
+## 6. Replacing the Main Branch
+
+Now that `temp_main` contains the desired commit history, you need to replace the existing `main` branch with it.
+
+### Step 1: Delete the Main Branch
+
+First, switch to another branch so that you are not currently using `main`.
+
+```bash
+git switch temp_main
+```
+
+Delete the old `main` branch:
+
+```bash
+git branch -D main
+```
+
+`-D` force-deletes the branch, even if Git considers it unmerged.
+
+### Step 2: Rename temp_main to main
+
+```bash
+git branch -m main
+```
+
+This renames the current branch from `temp_main` to `main`.
+
+### Step 3: Verify the Branches
+
+```bash
+git branch
+```
+
+Make sure:
+- `main` exists.
+- `temp_main` no longer exists.
+- You are currently on `main`.
+
+**Note:** Deleting and recreating a branch is not always necessary. In production repositories, prefer safer branch-management approaches and ensure you have a backup before rewriting important history.
+
+---
+
+## 7. Force Push
+
+After squashing commits on `main`, your local history no longer matches the remote `main` branch on GitHub.
+
+A normal push may be rejected because the remote branch contains commits that are no longer part of your rewritten local history.
+
+Git provides the `--force` flag to overwrite the remote branch with your local branch.
+
+```bash
 git push origin main --force
+```
 
-## Squashing Is Scary
-When you squash commits, for example:
-A - B - C - D
+This replaces the remote branch history with your local branch history.
 
-into a single commit:
-ABCD
+### Safer Alternative: Force With Lease
 
-you're removing history from the project. Sure, all the changes are still there, but the individual markers of each change are gone. Meaning we've erased all the commits we've made in the last few lessons, we can't go back to individual checkpoints anymore.
+Instead of using `--force`, prefer:
 
-## Squashing PRs
-So we did a weird thing (squash commits on main), now let's do the common thing: squash all the commits on a feature branch for a pull request. If your team prefers single-commit-pull-requests, this will likely be your workflow:
+```bash
+git push origin main --force-with-lease
+```
 
-Create a new branch off of main.
-Go about your work on the feature branch making commits as you go.
-When you're ready to get your code into main, squash all your commits into a single commit.
-Push your branch to the remote repository.
-Open a pull request from the feature branch into main.
-Merge the pull request once it's approved.
+`--force-with-lease` checks whether the remote branch has changed unexpectedly before overwriting it.
+
+If another developer has pushed new commits since your last fetch, Git can reject the push rather than silently overwriting their work.
+
+**Warning:** Force pushing a shared branch can disrupt other developers' work. Coordinate with your team before rewriting shared branch history.
+
+---
+
+## 8. Why Squashing Can Be Dangerous
+
+Consider the following commit history:
+
+```text
+A -- B -- C -- D
+```
+
+After squashing:
+
+```text
+A -- ABCD
+```
+
+The individual commits B, C, and D are replaced by a single commit.
+
+Although the combined changes are preserved, the individual checkpoints and their commit messages are no longer part of the rewritten branch history.
+
+This means you lose the ability to inspect those individual commits through the normal history of that branch.
+
+Therefore:
+- Squash commits when you want a cleaner history.
+- Avoid squashing commits that other developers are already using.
+- Verify the final changes before force pushing.
+- Keep a backup when rewriting important history.
+
+---
+
+## 9. Squashing Pull Requests
+
+Squashing is commonly used when a team prefers one commit per pull request.
+
+A typical workflow looks like this:
+
+### Step 1: Create a Feature Branch
+
+```bash
+git switch main
+git pull origin main
+git switch -c feature/user-authentication
+```
+
+### Step 2: Work on the Feature
+
+Make changes and create multiple commits as you work:
+
+```bash
+git add .
+git commit -m "Add login form"
+
+git add .
+git commit -m "Add authentication validation"
+
+git add .
+git commit -m "Fix login error handling"
+```
+
+### Step 3: Squash the Commits
+
+```bash
+git rebase -i HEAD~3
+```
+
+Keep the first commit as `pick` and change the remaining commits to `squash`.
+
+Save the editor and provide a meaningful final commit message.
+
+### Step 4: Push the Feature Branch
+
+```bash
+git push -u origin feature/user-authentication
+```
+
+If you have already pushed the branch before squashing, use:
+
+```bash
+git push --force-with-lease
+```
+
+### Step 5: Create a Pull Request
+
+Open a pull request from:
+
+```text
+feature/user-authentication → main
+```
+
+After the pull request is reviewed and approved, merge it into `main`.
+
+**Note:** Some Git hosting platforms also provide a "Squash and merge" option. In that workflow, you can keep your individual commits on the feature branch and let the platform create a single commit when merging the pull request.
+
+---
 
 # Chapter 16: Stash
 
-The git stash command records the current state of your working directory and the index (staging area). It's kinda like your computer's copy/paste clipboard. It records those changes in a safe place and reverts the working directory to match the HEAD commit (the last commit on your current branch).
+## 1. Understanding Git Stash
 
-To stash your current changes and revert the working directory to match HEAD:
-`git stash`
+The `git stash` command temporarily saves changes from your working directory and staging area.
 
-To list your stashes:
-`git stash list`
+Think of it as a temporary storage space for unfinished work.
 
-`git stash pop`
-The pop command will (by default) apply your most recent stash entry to your working directory and remove it from the stash list. It effectively undoes the git stash command. It gets you back to where you were.
+It allows you to save your current changes, return your working directory to the state of the latest commit, and work on something else without creating a commit.
 
-We can stash our work with a message
-`git stash -m "Message"`
+For example:
 
-We can apply the most recent stash changes, just like pop, but it will keep the stash in the stash list.
-`git stash apply`
+- You are working on a feature.
+- An urgent bug needs to be fixed.
+- Your current changes are not ready to be committed.
+- You can stash your changes, fix the bug, and restore your unfinished work later.
 
-We can remove the most recent stash from the stash list without applying it to your working directory.
-`git stash drop`
+---
+
+## 2. Stashing Changes
+
+To stash your current changes:
+
+```bash
+git stash
+```
+
+Git saves your tracked changes and reverts your working directory to match the current `HEAD` commit.
+
+You can now switch branches or work on another task.
+
+**Note:** By default, `git stash` saves changes to tracked files. Untracked files are not included unless you use the appropriate option.
+
+---
+
+## 3. Listing Stashes
+
+Git allows you to store multiple stashes.
+
+To view all saved stashes:
+
+```bash
+git stash list
+```
+
+Example output:
+
+```text
+stash@{0}: WIP on main: a1b2c3d Add login form
+stash@{1}: WIP on feature: e4f5g6h Update navbar
+stash@{2}: WIP on main: i7j8k9l Fix validation
+```
+
+The most recent stash is stored at `stash@{0}`.
+
+---
+
+## 4. Restoring Stashed Changes
+
+Git provides two main commands to restore stashed changes: `pop` and `apply`.
+
+### Using git stash pop
+
+```bash
+git stash pop
+```
+
+The `pop` command:
+1. Applies the most recent stash to your working directory.
+2. Removes that stash from the stash list if the application succeeds.
+
+It effectively restores your previously stashed work.
+
+### Using git stash apply
+
+```bash
+git stash apply
+```
+
+The `apply` command restores the most recent stash but keeps it in the stash list.
+
+You can also apply a specific stash:
+
+```bash
+git stash apply stash@{1}
+```
+
+Use `apply` when you want to restore the same stash multiple times or keep it as a backup.
+
+---
+
+## 5. Adding a Stash Message
+
+You can provide a descriptive message when creating a stash.
+
+```bash
+git stash push -m "Work in progress: login feature"
+```
+
+This makes it easier to identify stashes later.
+
+Check the stash list:
+
+```bash
+git stash list
+```
+
+Example:
+
+```text
+stash@{0}: On feature/auth: Work in progress: login feature
+```
+
+---
+
+## 6. Removing Stashes
+
+Git provides commands to remove saved stashes.
+
+### Remove the Most Recent Stash
+
+```bash
+git stash drop
+```
+
+This removes the most recent stash without applying it.
+
+### Remove a Specific Stash
+
+```bash
+git stash drop stash@{1}
+```
+
+### Remove All Stashes
+
+```bash
+git stash clear
+```
+
+**Warning:** `git stash clear` removes all stash entries. This operation can make your stashed work difficult to recover.
+
+---
+
+## 7. Stashing Untracked Files
+
+By default, Git stash does not include untracked files.
+
+To stash both tracked and untracked files:
+
+```bash
+git stash push -u -m "Save unfinished work"
+```
+
+The `-u` flag stands for `--include-untracked`.
+
+To also include ignored files:
+
+```bash
+git stash push -a -m "Save all local work"
+```
+
+The `-a` flag stands for `--all`.
+
+Be careful with `-a` because it also stashes ignored files, which may include build outputs or local configuration files.
+
+---
+
+## 8. Stash Workflow Example
+
+Suppose you are working on a feature and suddenly need to fix an urgent bug.
+
+### Step 1: Save Your Current Work
+
+```bash
+git stash push -m "WIP: user profile feature"
+```
+
+### Step 2: Switch to Main
+
+```bash
+git switch main
+```
+
+### Step 3: Fix the Bug
+
+Make the necessary changes and commit them:
+
+```bash
+git add .
+git commit -m "Fix production bug"
+```
+
+### Step 4: Return to Your Feature Branch
+
+```bash
+git switch feature/profile
+```
+
+### Step 5: Restore Your Previous Work
+
+```bash
+git stash pop
+```
+
+Your unfinished changes are restored, allowing you to continue working.
+
+**Important:** Applying a stash can result in merge conflicts if the same files have changed since the stash was created. Resolve those conflicts manually before continuing.
+
+---
 
 # Chapter 17: Revert
-Where git reset is a sledgehammer, git revert is a scalpel.
 
-A revert is effectively an anti commit. It does not remove the commit (like reset), but instead creates a new commit that does the exact opposite of the commit being reverted. It undoes the change but keeps a full history of the change and its undoing.
+## 1. Understanding Git Revert
 
-Using Revert
-To revert a commit, you need to know the commit hash of the commit you want to revert. You can find this hash using git log.
+Where `git reset` is a sledgehammer, `git revert` is a scalpel.
 
-`git log`
+Both commands can undo changes, but they work differently.
 
-Once you have the hash, you can revert the commit using git revert.
+A **revert** creates a new commit that applies the opposite changes of an existing commit.
 
-`git revert <commit-hash>`
+It does not remove the original commit from history.
+
+For example, consider the following commit history:
+
+```text
+A -- B -- C
+```
+
+Suppose commit C introduced a bug.
+
+If you reset to B, you move the branch reference backward and remove C from the current branch history.
+
+However, if you revert C, Git creates a new commit that undoes the changes introduced by C.
+
+The history becomes:
+
+```text
+A -- B -- C -- D
+```
+
+Here:
+- C is the original commit.
+- D is the new revert commit.
+- D reverses the changes introduced by C.
+
+This preserves the history of both the original change and its removal.
+
+---
+
+## 2. Using Git Revert
+
+To revert a commit, you first need its commit hash.
+
+You can find it using:
+
+```bash
+git log
+```
+
+Example output:
+
+```text
+commit a1b2c3d
+Author: Developer
+Date: ...
+
+    Add user authentication
+
+commit e4f5g6h
+Author: Developer
+Date: ...
+
+    Add login validation
+```
+
+Suppose you want to undo the commit that added login validation.
+
+Run:
+
+```bash
+git revert e4f5g6h
+```
+
+Git creates a new commit that reverses the changes introduced by the specified commit.
+
+Your default editor may open so you can confirm or modify the revert commit message.
+
+Save and close the editor to complete the operation.
+
+---
+
+## 3. Reverting Without Opening an Editor
+
+You can provide the commit message automatically using `--no-edit`:
+
+```bash
+git revert --no-edit <commit-hash>
+```
+
+This creates the revert commit using Git's default revert message without opening the editor.
+
+---
+
+## 4. Reverting Multiple Commits
+
+You can revert more than one commit.
+
+For example:
+
+```bash
+git revert <oldest-commit>..<newest-commit>
+```
+
+This reverts commits after the oldest commit up to and including the newest commit in the specified range.
+
+Be careful with commit ranges and their order. Review the commits before reverting them.
+
+---
+
+## 5. Handling Revert Conflicts
+
+A revert can also produce conflicts.
+
+This can happen when later commits have modified the same lines that the original commit changed.
+
+If a conflict occurs:
+
+### Step 1: Check the Status
+
+```bash
+git status
+```
+
+### Step 2: Resolve the Conflicts
+
+Open the conflicted files and manually resolve the changes.
+
+### Step 3: Stage the Resolved Files
+
+```bash
+git add .
+```
+
+### Step 4: Continue the Revert
+
+```bash
+git revert --continue
+```
+
+If you want to cancel the revert operation:
+
+```bash
+git revert --abort
+```
+
+---
+
+## 6. Reset vs Revert
+
+Understanding the difference between `git reset` and `git revert` is important when working with production repositories.
+
+| Feature | Git Reset | Git Revert |
+|---|---|---|
+| Purpose | Moves the current branch reference | Creates a new commit to undo changes |
+| Original commit | Can remove it from the current branch history | Preserves it in history |
+| History | Rewrites the current branch history | Maintains existing history |
+| Best suited for | Local, unpublished changes | Shared and published changes |
+| Collaboration safety | Risky on shared branches | Generally safer for shared branches |
+
+**Important:** For changes that have already been pushed to a shared branch such as `main`, prefer `git revert` instead of rewriting history with `git reset`.
+
+This keeps the commit history intact and allows other developers to pull the changes safely.
 
 # Chapter 18: Diff
 The git diff command shows you the differences between... stuff. Differences between commits, the working tree, etc.
