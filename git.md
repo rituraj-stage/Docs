@@ -3546,50 +3546,366 @@ Understanding the difference between `git reset` and `git revert` is important w
 
 This keeps the commit history intact and allows other developers to pull the changes safely.
 
+
 # Chapter 18: Diff
-The git diff command shows you the differences between... stuff. Differences between commits, the working tree, etc.
 
-I frequently use it to look at the changes I haven't staged yet. For example:
+## 1. Understanding Git Diff
 
-``` bash
-# show the changes between the working tree and the index (unstaged changes)
+The `git diff` command shows the differences between files, commits, the working directory, and the staging area.
+
+It is especially useful when you want to review your changes before staging or committing them.
+
+For example, you can use it to:
+- Check which lines have been modified.
+- Review unstaged changes.
+- Compare staged changes.
+- Compare two commits.
+- Review changes before creating a commit.
+
+---
+
+## 2. Common Git Diff Commands
+
+### Compare Working Directory and Staging Area
+
+```bash
+# Show unstaged changes
 git diff
-
-# show the differences between the previous commit and the current state, including the last commit and uncommitted changes
-git diff HEAD~1
-
-# show the change between two commits
-git diff COMMIT_HASH_1 COMMIT_HASH_2
 ```
 
-## Revert vs. Reset
-- `git reset --soft`: Undo commits but keep changes staged
-- `git reset --hard`: Undo commits and discard changes
-- `git revert`: Create a new commit that undoes a previous commit
+This compares your working directory with the staging area (index).
 
-### When to Reset
-If you're working on your own branch, and you're just undoing something you've already committed, say you're cleaning everything up so you can open a pull request, then git reset is probably what you want.
+It displays changes that have not yet been staged.
 
-### When to Revert
-However, if you want to undo a change that's already on a shared branch (especially if it's an older change), then git revert is the safer option. It won't rewrite any history, and therefore won't step on your coworkers' toes.
+### Compare HEAD and Working Directory
+
+```bash
+# Show changes since the previous commit
+git diff HEAD
+```
+
+This displays all changes since the current commit, including both staged and unstaged changes.
+
+You can also compare the previous commit with your current state:
+
+```bash
+git diff HEAD~1
+```
+
+This shows the differences between the parent of the current commit and your current working directory.
+
+### Compare Two Commits
+
+```bash
+git diff <commit-hash-1> <commit-hash-2>
+```
+
+This displays the differences between two commits.
+
+For example:
+
+```bash
+git diff a1b2c3d e4f5g6h
+```
+
+### Compare Staging Area and Last Commit
+
+```bash
+git diff --cached
+```
+
+This shows the changes that have been staged but not yet committed.
+
+You can also use:
+
+```bash
+git diff --staged
+```
+
+Both commands perform the same operation.
+
+---
+
+## 3. Understanding Git Diff Output
+
+Consider the following command:
+
+```bash
+git diff
+```
+
+Example output:
+
+```diff
+diff --git a/app.js b/app.js
+index 1234567..abcdefg 100644
+--- a/app.js
++++ b/app.js
+@@ -10,7 +10,7 @@
+ function login() {
+-    return false;
++    return true;
+ }
+```
+
+Understanding the output:
+
+- `---`: Represents the original version of the file.
+- `+++`: Represents the modified version of the file.
+- Lines starting with `-`: Lines removed from the original version.
+- Lines starting with `+`: Lines added in the modified version.
+- `@@`: Indicates the line range containing the changes.
+
+---
+
+## 4. Comparing Specific Files
+
+You can also compare changes in a particular file instead of the entire repository.
+
+```bash
+# Show unstaged changes in a specific file
+git diff -- app.js
+
+# Show staged changes in a specific file
+git diff --cached -- app.js
+
+# Compare a file between two commits
+git diff <commit-1> <commit-2> -- app.js
+```
+
+The `--` separator indicates that the arguments following it are file paths.
+
+---
+
+## 5. Revert vs Reset
+
+Both `git reset` and `git revert` are used to undo changes, but they work differently.
+
+### Git Reset
+
+`git reset` moves the current branch reference to an earlier commit.
+
+Depending on the option used, it can preserve or discard changes.
+
+```bash
+# Undo commits but keep changes staged
+git reset --soft HEAD~1
+
+# Undo commits and keep changes unstaged
+git reset --mixed HEAD~1
+
+# Undo commits and discard changes
+git reset --hard HEAD~1
+```
+
+### Git Revert
+
+`git revert` creates a new commit that reverses the changes introduced by an earlier commit.
+
+```bash
+git revert <commit-hash>
+```
+
+The original commit remains in the history.
+
+---
+
+## 6. When to Use Reset
+
+If you are working on your own feature branch and want to undo commits that have not been shared with others, `git reset` is often the appropriate choice.
+
+For example, suppose you have made several commits while developing a feature and want to clean up the history before opening a pull request.
+
+You can use interactive rebase or reset depending on the changes you want to make.
+
+Use:
+- `--soft` when you want to undo commits but keep changes staged.
+- `--mixed` when you want to undo commits and keep changes unstaged.
+- `--hard` when you want to discard commits and their associated working-tree changes.
+
+**Warning:** Avoid using `git reset` to rewrite the history of shared branches such as `main`.
+
+---
+
+## 7. When to Use Revert
+
+If you want to undo a change that has already been pushed to a shared branch, especially an older commit, `git revert` is generally the safer option.
+
+It does not rewrite existing history.
+
+Instead, it creates a new commit that reverses the previous changes.
+
+This allows other developers to pull the changes without having to deal with rewritten branch history.
+
+---
 
 # Chapter 19: Cherry Pick
 
-There comes a time in every developer's life when you want to yoink a commit from a branch, but you don't want to merge or rebase because you don't want all the commits.
+## 1. Understanding Git Cherry Pick
 
-The git cherry-pick command solves this.
+There are situations when you want to take a specific commit from another branch without merging or rebasing the entire branch.
 
-``` bash
+The `git cherry-pick` command solves this problem.
+
+**Cherry-picking** means applying the changes introduced by a specific commit to your current branch.
+
+For example, consider the following commit history:
+
+```text
+          C1 -- C2 -- C3  feature
+         /
+A -- B ------------------ main
+```
+
+Suppose you only need the changes introduced by `C2` on `main`.
+
+You do not want to merge the entire `feature` branch because it also contains other commits.
+
+You can cherry-pick `C2` onto `main`.
+
+The resulting history will look conceptually like this:
+
+```text
+          C1 -- C2 -- C3  feature
+         /
+A -- B ------------------ C2'  main
+```
+
+Notice that `C2'` is a new commit.
+
+It contains the changes introduced by `C2`, but it has a different commit hash because it is created on a different parent commit.
+
+---
+
+## 2. How to Cherry Pick
+
+Before cherry-picking, make sure your working tree is clean.
+
+This means you should not have uncommitted changes that could interfere with the operation.
+
+### Step 1: Identify the Commit
+
+Find the commit you want to apply.
+
+You can inspect the commit history of the branch containing the changes:
+
+```bash
+git log --oneline feature
+```
+
+Example output:
+
+```text
+a1b2c3d Add user authentication
+e4f5g6h Fix login validation
+i7j8k9l Update navbar
+```
+
+Copy the hash of the commit you want.
+
+### Step 2: Switch to the Target Branch
+
+Switch to the branch where you want to apply the commit.
+
+For example:
+
+```bash
+git switch main
+```
+
+### Step 3: Cherry Pick the Commit
+
+Run:
+
+```bash
 git cherry-pick <commit-hash>
 ```
 
-## How to Cherry Pick
-First, you need a clean working tree (no uncommitted changes).
+For example:
 
-Identify the commit you want to cherry-pick, typically by git loging the branch it's on.
+```bash
+git cherry-pick e4f5g6h
+```
 
-Run:
-`git cherry-pick <commit-hash>`
+Git applies the changes introduced by that commit to your current branch and creates a new commit.
+
+---
+
+## 3. Cherry-Picking Multiple Commits
+
+You can cherry-pick multiple commits by providing their hashes:
+
+```bash
+git cherry-pick <commit-hash-1> <commit-hash-2>
+```
+
+Git applies the commits in the order specified.
+
+You can also cherry-pick a range of commits:
+
+```bash
+git cherry-pick <oldest-commit>^..<newest-commit>
+```
+
+The `^` includes the oldest commit in the range.
+
+---
+
+## 4. Handling Cherry-Pick Conflicts
+
+A cherry-pick can produce conflicts if the changes being applied overlap with changes already present in your current branch.
+
+If a conflict occurs, Git pauses the operation.
+
+### Step 1: Check the Status
+
+```bash
+git status
+```
+
+### Step 2: Resolve the Conflicts
+
+Open the conflicted files and manually resolve the conflicting changes.
+
+### Step 3: Stage the Resolved Files
+
+```bash
+git add .
+```
+
+### Step 4: Continue the Cherry-Pick
+
+```bash
+git cherry-pick --continue
+```
+
+If you want to cancel the operation and return to the state before the cherry-pick:
+
+```bash
+git cherry-pick --abort
+```
+
+If you want to skip the current commit during a multi-commit cherry-pick:
+
+```bash
+git cherry-pick --skip
+```
+
+---
+
+## 5. Cherry Pick vs Merge vs Rebase
+
+These commands all help integrate changes from different branches, but they serve different purposes.
+
+| Command | Purpose |
+|---|---|
+| `git merge` | Integrates the changes from another branch |
+| `git rebase` | Replays commits onto a different base commit |
+| `git cherry-pick` | Applies specific commits to the current branch |
+
+Use cherry-pick when you need only selected commits rather than the complete history of another branch.
+
+**Important:** Cherry-picking creates new commits with new hashes. Avoid repeatedly cherry-picking the same changes across branches without understanding the resulting history, as this can make future merges more complicated.
 
 # Chapter 20: Bisect
 So we know how to fix problems in our code. We can either:
