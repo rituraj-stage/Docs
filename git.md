@@ -787,12 +787,13 @@ A - B - C    main
 ```
 
 Here:
+
 - `main` contains commits A, B, and C.
 - `other_branch` contains commits D and E in addition to the shared history.
 
-### 1.1 Merge Two Branches
+### 1.1 Merging Two Branches
 
-To merge `other_branch` into `main`, first switch to the `main` branch.
+To merge `other_branch` into `main`, first switch to the `main` branch:
 
 ```bash
 git switch main
@@ -819,7 +820,8 @@ A - B - C ----- F    main
 ```
 
 Here:
-- A, B, and C belong to the original main history.
+
+- A, B, and C belong to the original `main` history.
 - D and E belong to the other branch.
 - F is the merge commit.
 
@@ -966,16 +968,18 @@ The `main` branch remains unchanged.
 | Preserves the original branch structure | Rewrites commit history |
 | Useful when preserving merge history matters | Useful for maintaining a cleaner history |
 
-### 4.3 When to Use Rebase
+### 4.3 When to Use Merge or Rebase
 
 Both merge and rebase are useful tools.
 
 **Advantages of Merge:**
+
 - Preserves the actual history of branch integration.
 - Shows when different branches were combined.
 - Does not rewrite existing commits.
 
 **Advantages of Rebase:**
+
 - Maintains a linear commit history.
 - Makes the history easier to read.
 - Avoids unnecessary merge commits.
@@ -987,8 +991,6 @@ Avoid rebasing branches such as `main` that other developers are already using.
 Rebasing changes commit history and creates new commit hashes. This can cause synchronization problems for other developers.
 
 Rebasing your own feature branch is generally safe, provided you understand the effects of rewriting history.
-
----
 
 # Chapter 6: Git Reset
 
