@@ -1514,6 +1514,7 @@ After merging, delete the feature branch if it is no longer required.
 
 Repeat the process for your next feature.
 
+
 # Chapter 9: Gitignore
 
 ## 1. Understanding .gitignore
@@ -1521,6 +1522,7 @@ Repeat the process for your next feature.
 Sometimes a project contains files that you do not want Git to track.
 
 For example:
+
 - Environment files containing private keys.
 - Dependency directories.
 - Generated files.
@@ -1532,8 +1534,6 @@ A `.gitignore` file tells Git which untracked files and directories to ignore.
 ### 1.1 Create a .gitignore File
 
 Create a file named `.gitignore` in the root directory of your repository.
-
-Example:
 
 ```bash
 touch .gitignore
@@ -1547,6 +1547,7 @@ node_modules/
 ```
 
 In this example:
+
 - `node_modules/` ignores the Node.js dependency directory.
 - `.env` ignores environment configuration files.
 
@@ -1660,7 +1661,7 @@ This ignores all `.txt` files except the root-level `important.txt`.
 The following files would behave differently:
 
 ```text
-important.txt                  Not ignored
+important.txt                   Not ignored
 self_affirmations/important.txt Ignored
 ```
 
@@ -1769,7 +1770,6 @@ git rebase --continue
 
 **Important:** If you have already created an additional commit while resolving a rebase conflict, inspect your repository state before attempting a reset. The correct recovery command depends on the current rebase state.
 
----
 
 # Chapter 10: Forking
 
