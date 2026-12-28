@@ -2014,60 +2014,214 @@ This is one of the most common workflows used when contributing to open-source p
 
 ---
 
-# chapter 11: HEAD
-In the Git world called HEAD. Branches are references to commits, and HEAD is a reference to the branch you're currently on.
 
-Manually check and see what HEAD is pointing to from the root of your repo:
-`cat .git/HEAD`
+# Chapter 11: HEAD
 
-## Reflog
-The git reflog command is kinda like git log but stands for "reference log" and specifically logs the changes to a "reference" that have happened over time.
+## 1. Understanding HEAD
 
-Reflog uses a different format to show the history of a branch or HEAD: one that's more concerned with the number of steps back in time.
+In Git, `HEAD` is a special reference that points to the commit or branch you are currently working on.
 
-reflog	meaning
-HEAD@{0}	where HEAD is now
-HEAD@{1}	where HEAD was 1 move ago
-HEAD@{2}	where HEAD was 2 moves ago
-HEAD@{3}	where HEAD was 3 moves ago
-...	...
+Branches are references to commits, and `HEAD` normally points to the branch you are currently on.
 
-# Chapter 12: Recover deleted commit
+For example, if you are working on the `main` branch, `HEAD` points to `main`, which in turn points to the latest commit on that branch.
 
-Have you ever:
+You can manually check what `HEAD` is pointing to from the root of your repository:
 
-Shipped a bug to production (main branch)
-Created a new branch to fix the bug (fix-bug)
-Fixed the bug and committed the changes
-Switched back to main
-Accidentally deleted the fix-bug branch
+```bash
+cat .git/HEAD
+```
 
-So, you've deleted your branch that had a unique commit on it. All is lost!
-Or is it?
-Remember when I mentioned that git reflog keeps track of where all of your references have been?
+You might see an output similar to:
 
-Using Git internals is exceptionally inconvenient. We had to copy/paste and use the cat-file command 3 times!
+```text
+ref: refs/heads/main
+```
 
-I would not recommend doing it that way, but I wanted to drive home the point that you can always drop down to the plumbing commands if needed.
+This means that `HEAD` is pointing to the `main` branch.
 
-Luckily, there is a better way. The git merge command actually takes a "commitish" as an argument:
+When you switch to another branch, Git updates `HEAD` to point to that branch.
 
+### Detached HEAD
+
+Normally, `HEAD` points to a branch. However, you can also make it point directly to a commit.
+
+This is called a **detached HEAD** state.
+
+For example:
+
+```bash
+git checkout <commit-hash>
+```
+
+In this state, you are no longer working on a branch. If you make new commits, they will not automatically belong to a named branch.
+
+To return to a branch:
+
+```bash
+git switch main
+```
+
+---
+
+## 2. Reflog
+
+The `git reflog` command stands for **reference log**.
+
+It records changes to references such as `HEAD` and branch references over time.
+
+Unlike `git log`, which displays the commit history reachable from a branch or reference, `git reflog` shows where references have pointed in the past.
+
+This makes reflog especially useful when you accidentally:
+- Delete a branch.
+- Reset a branch to an earlier commit.
+- Switch branches and lose track of a previous commit.
+- Move a branch reference unintentionally.
+
+Run:
+
+```bash
+git reflog
+```
+
+Example output:
+
+```text
+a1b2c3d HEAD@{0}: commit: Add login feature
+e4f5g6h HEAD@{1}: checkout: moving from feature to main
+i7j8k9l HEAD@{2}: commit: Fix authentication
+```
+
+### Understanding HEAD@{n}
+
+Reflog uses a relative notation to identify previous positions of a reference.
+
+| Reference | Meaning |
+|---|---|
+| `HEAD@{0}` | Where HEAD is now |
+| `HEAD@{1}` | Where HEAD was one move ago |
+| `HEAD@{2}` | Where HEAD was two moves ago |
+| `HEAD@{3}` | Where HEAD was three moves ago |
+
+You can also inspect a particular reflog entry:
+
+```bash
+git show HEAD@{1}
+```
+
+**Important:** Reflog is local to your repository. It is not shared with remote repositories and its entries are subject to expiration and cleanup.
+
+---
+
+# Chapter 12: Recovering a Deleted Commit or Branch
+
+## 1. Understanding the Problem
+
+Imagine the following situation:
+
+1. You shipped a bug to production through the `main` branch.
+2. You created a new branch called `fix-bug`.
+3. You fixed the bug and committed the changes.
+4. You switched back to `main`.
+5. You accidentally deleted the `fix-bug` branch.
+
+The branch reference is gone, but does that mean the commit is permanently lost?
+
+Not necessarily!
+
+Remember that Git's reflog keeps track of where references have pointed over time.
+
+Even if a branch is deleted, its commits may still be recoverable through the reflog, as long as they have not been removed by Git's cleanup process.
+
+---
+
+## 2. Find the Deleted Commit Using Reflog
+
+First, inspect the reflog:
+
+```bash
+git reflog
+```
+
+Look for the commit that contained your bug fix.
+
+Example:
+
+```text
+a1b2c3d HEAD@{0}: checkout: moving from fix-bug to main
+e4f5g6h HEAD@{1}: commit: Fix production bug
+i7j8k9l HEAD@{2}: checkout: moving from main to fix-bug
+```
+
+In this example, the commit `e4f5g6h` contains the bug fix.
+
+You can inspect it using:
+
+```bash
+git show e4f5g6h
+```
+
+---
+
+## 3. Recover the Deleted Branch
+
+Once you have identified the correct commit, create a new branch pointing to it:
+
+```bash
+git switch -c fix-bug e4f5g6h
+```
+
+Alternatively, use:
+
+```bash
+git branch fix-bug e4f5g6h
+git switch fix-bug
+```
+
+Your deleted branch has now been recreated, pointing to the recovered commit.
+
+**Note:** Replace the example commit hash with the actual commit hash found in your reflog.
+
+---
+
+## 4. Using a Commitish
+
+Git commands often accept an argument called a **commitish**.
+
+A commitish is a reference or expression that identifies a commit.
+
+Examples include:
+
+- Branch names: `main`, `feature`
+- Tags: `v1.0.0`
+- Commit hashes: `a1b2c3d`
+- HEAD references: `HEAD`, `HEAD~1`, `HEAD@{1}`
+
+For example, the `git merge` command accepts a commitish:
+
+```bash
 git merge <commitish>
+```
 
-A "commitish" is something that looks like a commit (branch, tag, commit, HEAD@{1})
+This means you can merge a previous reflog entry directly:
 
-In other words instead of:
-
-git reflog # find the commit sha at HEAD@{1}
-git cat-file -p <commit sha>
-git cat-file -p <tree sha>
-git cat-file -p <blob sha> > slander.md
-git add .
-git commit -m "B: recovery"
-
-We could have just done:
-
+```bash
 git merge HEAD@{1}
+```
+
+However, merging a previous commit and recovering a deleted branch are different operations.
+
+If your goal is to recover the deleted branch, prefer creating a new branch from the recovered commit:
+
+```bash
+git switch -c fix-bug HEAD@{1}
+```
+
+Make sure `HEAD@{1}` identifies the intended commit before running the command.
+
+---
+
+**Key takeaway:** Deleting a branch does not immediately delete the commits it referenced. Git reflog can help you locate those commits and recover them by creating a new branch.
+
 
 # Chapter 13: Merge Conflicts
 
